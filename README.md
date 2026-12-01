@@ -13,6 +13,7 @@ Aplicación web de gestión de tareas. Permite **crear, completar, eliminar y fi
 - Crear tareas con descripción y prioridad (alta, media, baja)
 - Marcar tareas como completadas / pendientes
 - Eliminar tareas (una a una o todas las completadas)
+- Reordenar tareas arrastrando el asa (ratón, dedo o lápiz) o con el teclado (flechas ↑ ↓); el orden se guarda
 - Filtrar por: todas, pendientes, completadas
 - Estadísticas: total, pendientes, completadas y barra de progreso
 - Persistencia con LocalStorage: las tareas siguen ahí al recargar
@@ -87,6 +88,16 @@ Cada tarea es un objeto guardado en LocalStorage bajo la clave `taskflow.tasks`:
 - Todo es manejable con teclado (Tab, Espacio, Enter) con indicador de foco visible.
 - Enlace "Saltar al formulario", `aria-live` en la lista y `role="progressbar"` en el progreso.
 - El texto de las tareas se inserta con `textContent` para evitar inyección de HTML.
+
+## Reordenar tareas (drag and drop)
+
+Se implementa con **Pointer Events** (`pointerdown`, `pointermove`, `pointerup`), que funcionan igual con ratón y pantallas táctiles (la API nativa `draggable` de HTML5 no funciona bien en móvil).
+
+1. Al pulsar el asa se marca la tarea (`data-dragging`) y se captura el puntero.
+2. Al mover, `document.elementFromPoint` detecta sobre qué tarea está el puntero y se coloca el elemento antes o después según la mitad.
+3. Al soltar, se lee el nuevo orden del DOM, se reordena el array `tasks` y se guarda en LocalStorage.
+
+Alternativa accesible: con el asa enfocada, las flechas ↑ ↓ mueven la tarea, y un `aria-live` anuncia la nueva posición. El asa solo aparece con el filtro "Todas".
 
 ## Despliegue
 
