@@ -22,10 +22,18 @@ const errorMsg = document.getElementById("form-error");
 const list = document.getElementById("task-list");
 const emptyState = document.getElementById("empty-state");
 const template = document.getElementById("task-template");
-const filterButtons = document.querySelectorAll(".filter");
+const filterButtons = document.querySelectorAll("[data-filter]");
 const clearDoneBtn = document.getElementById("clear-done");
 
 const PRIORITY_LABEL = { low: "Baja", medium: "Media", high: "Alta" };
+
+/* Clases de Tailwind por prioridad. Deben escribirse COMPLETAS (no construidas
+   con concatenación) para que Tailwind las detecte al compilar el CSS. */
+const PRIORITY_CLASS = {
+  low: "bg-blue-600",
+  medium: "bg-amber-600",
+  high: "bg-red-600",
+};
 
 /* ---------- Persistencia (LocalStorage) ---------- */
 function loadTasks() {
@@ -93,21 +101,22 @@ function render() {
     const checkId = "check-" + task.id; // id único => label asociado al checkbox
 
     item.dataset.id = task.id;
-    item.classList.toggle("is-done", task.completed);
+    // data-done activa los estilos "group-data-done:" de Tailwind (tachado, gris)
+    if (task.completed) item.dataset.done = "true";
 
-    const check = item.querySelector(".task__check");
+    const check = item.querySelector("[data-check]");
     check.id = checkId;
     check.checked = task.completed;
 
-    const label = item.querySelector(".task__text");
+    const label = item.querySelector("[data-text]");
     label.htmlFor = checkId;
     label.textContent = task.text; // textContent evita inyección de HTML (XSS)
 
-    const badge = item.querySelector(".badge");
+    const badge = item.querySelector("[data-badge]");
     badge.textContent = PRIORITY_LABEL[task.priority] || "Media";
-    badge.classList.add("badge--" + (task.priority || "medium"));
+    badge.classList.add(PRIORITY_CLASS[task.priority] || PRIORITY_CLASS.medium);
 
-    const del = item.querySelector(".task__delete");
+    const del = item.querySelector("[data-delete]");
     del.setAttribute("aria-label", "Eliminar tarea: " + task.text);
 
     list.appendChild(item);
@@ -162,27 +171,24 @@ form.addEventListener("submit", (e) => {
 
 /* Delegación de eventos: un único listener para toda la lista */
 list.addEventListener("change", (e) => {
-  if (e.target.classList.contains("task__check")) {
-    toggleTask(e.target.closest(".task").dataset.id);
+  if (e.target.matches("[data-check]")) {
+    toggleTask(e.target.closest("[data-task]").dataset.id);
   }
 });
 
 list.addEventListener("click", (e) => {
-  const btn = e.target.closest(".task__delete");
+  const btn = e.target.closest("[data-delete]");
   if (!btn) return;
-  const item = btn.closest(".task");
-  item.classList.add("is-removing"); // animación de salida
+  const item = btn.closest("[data-task]");
+  item.dataset.removing = "true"; // activa la animación de salida (data-removing:)
   setTimeout(() => deleteTask(item.dataset.id), 200);
 });
 
 filterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     currentFilter = btn.dataset.filter;
-    filterButtons.forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-pressed", active);
-    });
+    // El aspecto del botón activo lo da Tailwind con aria-pressed:*
+    filterButtons.forEach((b) => b.setAttribute("aria-pressed", b === btn));
     render();
   });
 });
