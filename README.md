@@ -38,8 +38,7 @@ TaskFlow/
 ├── styles.css      # CSS GENERADO por Tailwind (no editar a mano)
 ├── app.js          # Lógica de la aplicación
 ├── dev-server.js   # Servidor local opcional (Node.js)
-├── package.json    # Dependencias y scripts
-└── docs/           # Documentación del proceso
+└── package.json    # Dependencias y scripts
 ```
 
 ## Ejecutar en local
