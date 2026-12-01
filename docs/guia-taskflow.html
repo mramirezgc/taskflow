@@ -63,8 +63,8 @@
   <tr><th>Elemento</th><th>Dato</th></tr>
   <tr><td>Repositorio (privado)</td><td><code>github.com/mramirezgc/taskflow</code></td></tr>
   <tr><td>App desplegada</td><td><code>https://taskflow-ashen-sigma-91.vercel.app/</code></td></tr>
-  <tr><td>Historial en <code>main</code></td><td>Versión inicial → URL en README → Pull Request #1 (migración a Tailwind)</td></tr>
-  <tr><td>Pendiente</td><td>Añadir colaborador (falta el usuario del tutor) · drag and drop (opcional)</td></tr>
+  <tr><td>Historial en <code>main</code></td><td>Versión inicial → URL en README → Pull Request #1 (migración a Tailwind) → Pull Request #2 (drag and drop)</td></tr>
+  <tr><td>Pendiente</td><td>Añadir colaborador (falta el usuario del tutor) · probar el arrastre con el dedo en un móvil real</td></tr>
 </table>
 
 <table>
@@ -349,10 +349,44 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
 <ul>
   <li><b>Sistema de prioridades</b> (hecho): alta / media / baja con etiqueta de color.</li>
   <li><b>Animaciones suaves</b> (hecho): entrada de tarea con <code>@keyframes</code> (<code>animate-slide-in</code>), salida con transición, barra de progreso animada, y respeto a <code>prefers-reduced-motion</code>.</li>
-  <li><b>Drag and drop</b> (pendiente, opcional): reordenar con la API nativa <code>draggable</code>. Buena práctica para repetir el flujo de ramas con una rama <code>feature/drag-drop</code>.</li>
+  <li><b>Drag and drop</b> (hecho): reordenar tareas arrastrando un asa. Desarrollado en la rama <code>feature/drag-drop</code> y fusionado con el Pull Request #2. Ver sección 5.5.</li>
 </ul>
 
-<h3>5.5 Pendiente</h3>
+<h3>5.5 Drag and drop: cómo funciona</h3>
+<div class="box tip"><b>Ya hecho</b> · Pull Request #2 · el orden de las tareas se puede cambiar y se guarda.</div>
+
+<h4 style="margin:10pt 0 3pt">Decisión técnica: Pointer Events en vez de <code>draggable</code></h4>
+<table>
+  <tr><th></th><th>API nativa <code>draggable</code></th><th>Pointer Events (elegida)</th></tr>
+  <tr><td>Ratón</td><td>Funciona</td><td>Funciona</td></tr>
+  <tr><td>Pantalla táctil</td><td>Funciona mal o no funciona en muchos móviles</td><td>Funciona igual (ratón, dedo y lápiz)</td></tr>
+  <tr><td>Control del aspecto</td><td>Limitado (imagen "fantasma" del navegador)</td><td>Total: el propio elemento se mueve</td></tr>
+  <tr><td>Complejidad</td><td>Menos código</td><td>Algo más de código</td></tr>
+</table>
+<p class="why">Como el enunciado exige que funcione bien en móvil y escritorio, se eligió Pointer Events.</p>
+
+<h4 style="margin:10pt 0 3pt">Algoritmo (3 eventos)</h4>
+<ol>
+  <li><b><code>pointerdown</code> sobre el asa:</b> se guarda la tarea que se arrastra (<code>dragItem</code>), se le pone <code>data-dragging</code> (Tailwind la agranda y le da sombra) y se "captura" el puntero con <code>setPointerCapture</code> para seguir recibiendo eventos aunque el cursor salga del asa.</li>
+  <li><b><code>pointermove</code>:</b> con <code>document.elementFromPoint(x, y)</code> se averigua sobre qué tarea está el puntero. Si está en su mitad superior, el elemento arrastrado se coloca antes; si está en la inferior, después (<code>insertBefore</code>). También se desplaza la página si se arrastra cerca del borde.</li>
+  <li><b><code>pointerup</code> / <code>pointercancel</code>:</b> se lee el nuevo orden de los <code>&lt;li&gt;</code> en el DOM, se reordena el array <code>tasks</code> con <code>sort</code> y se guarda en LocalStorage. No hace falta redibujar porque el DOM ya está en el orden correcto.</li>
+</ol>
+<pre><code>const order = [...list.querySelectorAll("[data-task]")].map(li =&gt; li.dataset.id);
+tasks.sort((a, b) =&gt; order.indexOf(a.id) - order.indexOf(b.id));
+saveTasks();</code></pre>
+
+<h4 style="margin:10pt 0 3pt">Detalles importantes</h4>
+<ul>
+  <li><b><code>touch-none</code> en el asa</b> (<code>touch-action: none</code>): evita que el navegador interprete el gesto como scroll de la página al arrastrar con el dedo.</li>
+  <li><b>Solo con el filtro "Todas":</b> con "Pendientes" o "Completadas" no se ven todas las tareas, así que el orden sería ambiguo. El asa se oculta (<code>hidden</code>).</li>
+  <li><b>Accesibilidad:</b> arrastrar con ratón no sirve para quien usa teclado. Con el asa enfocada, las flechas ↑ ↓ mueven la tarea (<code>keydown</code>), se conserva el foco y una región <code>aria-live</code> anuncia "Tarea movida a la posición X de N".</li>
+  <li><b>Robustez:</b> <code>setPointerCapture</code> va dentro de <code>try/catch</code> y al soltar se comprueba que el número de tareas visibles coincide con el total antes de reordenar.</li>
+</ul>
+
+<h4 style="margin:10pt 0 3pt">Cómo se probó</h4>
+<p>Arrastre real con el ratón (la primera tarea al final: el orden cambió y se guardó), flechas del teclado, límite superior, asa oculta con filtros, orden mantenido tras recargar y vista de móvil sin desbordamiento horizontal. <b>No se probó un toque real en pantalla táctil</b>: conviene hacerlo en un móvil.</p>
+
+<h3>5.6 Pendiente</h3>
 <div class="box todo">
   <b>Colaboradores.</b> En GitHub: <i>Settings → Collaborators → Add people</i>. Falta conocer el usuario de GitHub del tutor o de un compañero; conviene preguntárselo en lugar de buscarlo por nombre, para no invitar a otra persona con un usuario parecido.
 </div>
@@ -414,6 +448,15 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
 <p class="q">¿Qué es un Pull Request y qué ventaja tiene sobre hacer merge directo?</p>
 <p>Es una petición para fusionar una rama en <code>main</code>. Permite revisar los cambios, ejecutar comprobaciones automáticas (Vercel genera una vista previa) y dejar historial, antes de que el código llegue a producción.</p>
 
+<p class="q">¿Cómo implementaste el drag and drop y por qué así?</p>
+<p>Con Pointer Events sobre un asa: al pulsar se marca la tarea, al mover se detecta sobre qué tarea está el puntero con <code>elementFromPoint</code> y se recoloca en el DOM, y al soltar se lee el nuevo orden, se reordena el array y se guarda. No usé la API <code>draggable</code> de HTML5 porque no funciona bien en pantallas táctiles.</p>
+
+<p class="q">¿Cómo hiciste el reordenado accesible?</p>
+<p>Con una alternativa de teclado: el asa es un botón enfocable y las flechas ↑ ↓ mueven la tarea, conservando el foco. Una región <code>aria-live</code> anuncia la nueva posición a los lectores de pantalla.</p>
+
+<p class="q">¿Qué hiciste con el segundo Pull Request y qué aprendiste?</p>
+<p>Repetí el flujo completo: rama, commit, push, Pull Request, vista previa de Vercel, merge y limpieza de ramas. La segunda vez ya no hubo problemas de credenciales, y vi que cada rama tiene su propia URL de previsualización.</p>
+
 <p class="q">¿Qué mejorarías?</p>
 <p>Editar tareas, fechas límite, drag and drop, pruebas automáticas, backend con base de datos para sincronizar entre dispositivos, y migrar a Tailwind o a un framework como React.</p>
 
@@ -437,6 +480,9 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
   <tr><td>Breakpoint</td><td>Ancho de pantalla donde cambia el diseño (<code>md</code> = 768 px)</td></tr>
   <tr><td>npm</td><td>Gestor de paquetes de Node.js; instala dependencias y ejecuta scripts</td></tr>
   <tr><td>Vista previa (Preview)</td><td>Despliegue temporal de una rama o Pull Request en Vercel</td></tr>
+  <tr><td>Pointer Events</td><td>Eventos unificados para ratón, dedo y lápiz (<code>pointerdown</code>, <code>pointermove</code>, <code>pointerup</code>)</td></tr>
+  <tr><td>Drag and drop</td><td>Arrastrar y soltar elementos para reordenarlos</td></tr>
+  <tr><td>aria-live</td><td>Región cuyos cambios anuncian los lectores de pantalla</td></tr>
   <tr><td>Credential Manager</td><td>Herramienta que guarda tu login de GitHub para que Git no lo pida cada vez</td></tr>
 </table>
 
