@@ -105,4 +105,4 @@ Sitio estático desplegado en Vercel conectado a este repositorio: cada `push` a
 
 ## Autoría
 
-Desarrollado por _[tu nombre]_ como ejercicio de prácticas.
+Desarrollado por [mramirezgc](https://github.com/mramirezgc) como ejercicio de prácticas.
