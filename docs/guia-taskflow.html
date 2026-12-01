@@ -48,21 +48,32 @@
   <li>Glosario rápido</li>
 </ol>
 
-<div class="box todo">
-  <b>Leyenda.</b> Las secciones marcadas <b>"Ya hecho"</b> corresponden a código que ya existe en la carpeta <code>TaskFlow</code>. Las marcadas <b>"Te toca a ti"</b> son tareas que requieren tu cuenta personal (GitHub, Vercel) y que debes hacer tú en tu equipo; te dejo los comandos exactos.
+<div class="box tip">
+  <b>Leyenda.</b> Las secciones marcadas <b>"Ya hecho"</b> están completadas y publicadas. Las marcadas <b>"Pendiente"</b> son las que faltan: añadir colaboradores y, opcionalmente, el drag and drop.
 </div>
 
 <h2>1. Visión general</h2>
 <p>TaskFlow es una aplicación web de lista de tareas. Permite <b>crear, completar, eliminar y filtrar</b> tareas, enseña <b>estadísticas</b> (total, pendientes, completadas y porcentaje) y <b>recuerda los datos</b> aunque cierres el navegador gracias a LocalStorage.</p>
 
 <h3>Arquitectura en una frase</h3>
-<p>Tres archivos con responsabilidades separadas: <code>index.html</code> (<i>qué hay</i> en la página), <code>styles.css</code> (<i>cómo se ve</i>) y <code>app.js</code> (<i>qué hace</i>).</p>
+<p>Tres capas con responsabilidades separadas: <code>index.html</code> (<i>qué hay</i> en la página), <code>styles.css</code> (<i>cómo se ve</i>, generado por Tailwind) y <code>app.js</code> (<i>qué hace</i>).</p>
+
+<h3>Estado final del proyecto</h3>
+<table>
+  <tr><th>Elemento</th><th>Dato</th></tr>
+  <tr><td>Repositorio (privado)</td><td><code>github.com/mramirezgc/taskflow</code></td></tr>
+  <tr><td>App desplegada</td><td><code>https://taskflow-ashen-sigma-91.vercel.app/</code></td></tr>
+  <tr><td>Historial en <code>main</code></td><td>Versión inicial → URL en README → Pull Request #1 (migración a Tailwind)</td></tr>
+  <tr><td>Pendiente</td><td>Añadir colaborador (falta el usuario del tutor) · drag and drop (opcional)</td></tr>
+</table>
 
 <table>
   <tr><th>Archivo</th><th>Responsabilidad</th><th>Concepto clave</th></tr>
   <tr><td><code>index.html</code></td><td>Estructura y contenido</td><td>HTML semántico, <code>label</code>, <code>template</code></td></tr>
-  <tr><td><code>styles.css</code></td><td>Aspecto y adaptación a pantallas</td><td>Variables CSS, Flexbox, media queries</td></tr>
+  <tr><td><code>src/input.css</code></td><td>Fuente de Tailwind: colores de marca y estilos base</td><td>Tailwind v4, <code>@theme</code></td></tr>
+  <tr><td><code>styles.css</code></td><td>CSS <b>generado</b> por Tailwind (no se edita a mano)</td><td>Compilación con <code>npm run build:css</code></td></tr>
   <tr><td><code>app.js</code></td><td>Comportamiento y datos</td><td>DOM, eventos, LocalStorage, JSON</td></tr>
+  <tr><td><code>package.json</code></td><td>Dependencias y scripts (<code>build:css</code>, <code>start</code>)</td><td>npm</td></tr>
   <tr><td><code>dev-server.js</code></td><td>Servidor local de pruebas</td><td>Node.js (opcional)</td></tr>
   <tr><td><code>README.md</code></td><td>Documentación del repositorio</td><td>Markdown</td></tr>
 </table>
@@ -73,7 +84,7 @@
 </div>
 
 <h2>2. Paso 1 · Entorno de desarrollo</h2>
-<div class="box todo"><b>Te toca a ti.</b> Requiere tus cuentas personales; yo no puedo crearlas por ti.</div>
+<div class="box tip"><b>Ya hecho</b> (Git configurado, repositorio privado creado y código subido), salvo añadir colaboradores. Los comandos siguen aquí para que puedas explicarlos.</div>
 
 <h3>1.1 Instalar herramientas</h3>
 <ul>
@@ -106,6 +117,12 @@ git remote add origin https://github.com/TU-USUARIO/taskflow.git
 git push -u origin main</code></pre>
 <p class="why">Alternativa que pide el enunciado: crear el repo vacío, <code>git clone</code> la URL, copiar los archivos dentro y hacer commit + push. El resultado es el mismo.</p>
 
+<div class="box todo">
+  <b>Problema real que apareció: <code>Repository not found</code>.</b> Al hacer el primer <code>git push</code> a un repositorio <b>privado</b>, Git respondió "Repository not found" aunque el repo existía. Causa: Windows tenía guardada una <b>credencial antigua de GitHub</b> (en el Administrador de credenciales, entrada <code>git:https://github.com</code>) y Git la usaba sin preguntar. GitHub responde "not found" y no "acceso denegado" para no revelar que un repo privado existe.<br>
+  <b>Solución:</b> borrar esa credencial. En el siguiente <code>git push</code> apareció la ventana de <i>Git Credential Manager</i>; se inició sesión con el navegador (<i>Sign in with your browser → Authorize</i>) y el push funcionó. Desde entonces Git recuerda el login correcto.
+</div>
+<p><b>Cómo verificar que la subida fue bien:</b> <code>git status -sb</code> debe mostrar <code>main...origin/main</code> sin diferencias, y <code>git ls-remote origin</code> debe devolver el mismo código de commit que <code>git rev-parse HEAD</code>.</p>
+
 <h3>1.5 Colaboradores y flujo de ramas</h3>
 <p><b>Colaboradores:</b> en GitHub, <i>Settings → Collaborators → Add people</i>.</p>
 <p><b>Flujo de ramas básico</b> (así se trabaja en equipos reales: nunca se toca <code>main</code> directamente):</p>
@@ -126,6 +143,20 @@ git pull                                # traer lo fusionado</code></pre>
   <tr><td><code>git pull</code></td><td>Descargar cambios de GitHub</td></tr>
   <tr><td><code>git switch -c rama</code></td><td>Crear una rama nueva</td></tr>
 </table>
+
+<h3>1.6 El flujo de ramas tal y como se hizo (Pull Request #1)</h3>
+<div class="box tip"><b>Ya hecho.</b> La migración a Tailwind se desarrolló siguiendo este flujo:</div>
+<ol>
+  <li><code>git switch -c feature/tailwind</code>: crear una rama aparte; <code>main</code> no se toca.</li>
+  <li>Instalar Tailwind, cambiar <code>index.html</code>, <code>app.js</code> y el README.</li>
+  <li><code>git add -A</code> y <code>git commit</code> con un mensaje descriptivo.</li>
+  <li><code>git push -u origin feature/tailwind</code>: subir la rama (<code>-u</code> la enlaza con la remota).</li>
+  <li>En GitHub: <b>Compare &amp; pull request → Create pull request</b>. GitHub mostró <i>Able to merge</i> (sin conflictos) y las <b>2 comprobaciones</b> de Vercel en verde, además de un comentario del bot con un enlace <b>Preview</b>.</li>
+  <li>Probar la vista previa de Vercel (una URL temporal de la rama, independiente del sitio público).</li>
+  <li><b>Merge pull request → Confirm merge</b>, y <b>Delete branch</b>.</li>
+  <li>En local: <code>git switch main</code>, <code>git pull</code> y <code>git branch -d feature/tailwind</code> (el <code>-d</code> minúscula solo borra la rama si ya está fusionada: es la opción segura).</li>
+</ol>
+<p class="why">Por qué este flujo: <code>main</code> siempre contiene una versión que funciona y que está publicada. Los cambios se prueban aislados y solo entran cuando están revisados. En un equipo, otra persona revisaría el Pull Request antes del merge.</p>
 
 <h2>3. Paso 2 · Planificación y estructura HTML</h2>
 <div class="box tip"><b>Ya hecho</b> · archivo <code>index.html</code></div>
@@ -172,7 +203,7 @@ En móvil: todo en una columna, estadísticas arriba.</code></pre>
 <p>La etiqueta <code>&lt;template&gt;</code> guarda un fragmento de HTML que <b>no se muestra</b>. JavaScript lo clona una vez por tarea y rellena los datos. Ventaja: el HTML de una tarea está en el HTML (no mezclado en cadenas de JavaScript) y es fácil de mantener.</p>
 
 <h2>4. Paso 3 · Diseño CSS y responsive</h2>
-<div class="box tip"><b>Ya hecho</b> (versión CSS puro) · archivo <code>styles.css</code></div>
+<div class="box tip"><b>Ya hecho.</b> Primero se escribió el CSS a mano (esta es la versión inicial, secciones 3.1 a 3.4) y después se <b>migró a Tailwind</b> (sección 3.5). Los conceptos siguen siendo los mismos: Tailwind solo cambia <i>cómo se escriben</i>.</div>
 
 <h3>3.1 Variables CSS</h3>
 <pre><code>:root {
@@ -206,14 +237,42 @@ En móvil: todo en una columna, estadísticas arriba.</code></pre>
 </ul>
 
 <h3>3.5 Migración a Tailwind CSS</h3>
-<div class="box todo"><b>Pendiente (te lo puedo hacer cuando quieras).</b> El enunciado pide migrar a Tailwind <i>después</i> de hacer el CSS manual. Por eso he dejado primero la versión CSS puro: así puedes explicar la diferencia.</div>
-<p><b>Qué es:</b> Tailwind es un framework de "clases de utilidad": en vez de escribir CSS en un archivo, aplicas clases pequeñas directamente en el HTML.</p>
+<div class="box tip"><b>Ya hecho</b> en la rama <code>feature/tailwind</code>, fusionada en <code>main</code> con el Pull Request #1. Se hizo <i>después</i> del CSS manual, como pide el enunciado, para poder comparar.</div>
+<p><b>Qué es:</b> Tailwind es un framework de "clases de utilidad": en vez de escribir CSS en un archivo aparte, aplicas clases pequeñas directamente en el HTML.</p>
 <table>
   <tr><th>CSS puro</th><th>Tailwind</th></tr>
-  <tr><td><code>padding: 1rem; border-radius: 12px; background: white;</code></td><td><code>class="p-4 rounded-xl bg-white"</code></td></tr>
+  <tr><td><code>padding: 1.25rem; border-radius: 12px; background: white;</code></td><td><code>class="p-5 rounded-xl bg-white"</code></td></tr>
   <tr><td><code>@media (max-width: 720px) {...}</code></td><td><code>class="flex-col md:flex-row"</code></td></tr>
+  <tr><td><code>.btn:hover { background: #4338ca }</code></td><td><code>class="hover:bg-brand-dark"</code></td></tr>
 </table>
 <p><b>Ventajas:</b> desarrollo más rápido, diseño consistente, sin inventar nombres de clases. <b>Inconvenientes:</b> HTML más cargado y hay que aprender el vocabulario.</p>
+
+<h3>Cómo se hizo la migración</h3>
+<ol>
+  <li><b>Instalación:</b> <code>npm install --save-dev tailwindcss @tailwindcss/cli</code>. Se usa la herramienta de línea de comandos (CLI), que <b>genera un archivo CSS estático</b>. Así Vercel sigue sirviendo archivos simples, sin proceso de compilación.</li>
+  <li><b>Archivo fuente <code>src/input.css</code>:</b> importa Tailwind y define los colores de marca con <code>@theme</code> (<code>--color-brand</code>, <code>--color-brand-dark</code>). Es el equivalente a las variables CSS de la versión manual, y genera clases como <code>bg-brand</code>.</li>
+  <li><b>Compilación:</b> <code>npm run build:css</code> lee <code>src/input.css</code>, <b>escanea</b> <code>index.html</code> y <code>app.js</code> en busca de clases, y escribe solo el CSS necesario en <code>styles.css</code> (unos 16 KB, minificado). Ese archivo se sube ya compilado al repositorio.</li>
+  <li><b>HTML:</b> cada elemento pasa de <code>class="card"</code> a una lista de utilidades.</li>
+  <li><b>JavaScript:</b> ya no manipula clases CSS propias. Los estados se expresan con <b>atributos</b> y Tailwind reacciona a ellos.</li>
+</ol>
+
+<h3>Estados controlados con atributos</h3>
+<table>
+  <tr><th>Estado</th><th>Atributo que pone JS</th><th>Variante de Tailwind</th></tr>
+  <tr><td>Tarea completada</td><td><code>data-done="true"</code> en el <code>&lt;li&gt;</code></td><td><code>group-data-done:line-through</code></td></tr>
+  <tr><td>Tarea eliminándose</td><td><code>data-removing="true"</code></td><td><code>data-removing:opacity-0</code></td></tr>
+  <tr><td>Filtro activo</td><td><code>aria-pressed="true"</code></td><td><code>aria-pressed:bg-white</code></td></tr>
+</table>
+<p class="why">Ventaja: el mismo atributo sirve a la vez para el estilo y para la accesibilidad (<code>aria-pressed</code>), y JavaScript queda más simple.</p>
+
+<div class="box"><b>Detalle importante:</b> Tailwind solo genera las clases que encuentra <i>escritas completas</i> en los archivos. Por eso en <code>app.js</code> los colores de prioridad están como texto literal (<code>"bg-red-600"</code>) y no construidos con concatenación (<code>"bg-" + color</code>): en ese caso el compilador no los detectaría y la etiqueta saldría sin color.</div>
+
+<h3>Cambios respecto al CSS manual</h3>
+<ul>
+  <li>El punto de cambio móvil/escritorio pasó de 720 px a <b>768 px</b> (breakpoint <code>md</code> de Tailwind).</li>
+  <li><code>styles.css</code> ya <b>no se edita a mano</b>: se regenera. Si cambias clases hay que ejecutar <code>npm run build:css</code> (o <code>npm run watch:css</code> para que lo haga solo al guardar).</li>
+  <li>Se añadieron <code>package.json</code> y <code>package-lock.json</code>. La carpeta <code>node_modules</code> no se sube (está en <code>.gitignore</code>).</li>
+</ul>
 
 <h2>5. Paso 4 · Lógica JavaScript y persistencia</h2>
 <div class="box tip"><b>Ya hecho</b> · archivo <code>app.js</code></div>
@@ -271,30 +330,36 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
 </table>
 
 <h3>5.2 Despliegue en Vercel</h3>
-<div class="box todo"><b>Te toca a ti.</b> Requiere tu cuenta de Vercel.</div>
+<div class="box tip"><b>Ya hecho.</b> URL pública: <code>https://taskflow-ashen-sigma-91.vercel.app/</code></div>
 <ol>
-  <li>Crea cuenta en <code>vercel.com</code> usando <b>Continue with GitHub</b>.</li>
-  <li><b>Add New → Project</b> → importa el repositorio <code>taskflow</code> (da permiso si es privado).</li>
-  <li>Framework Preset: <b>Other</b>. Sin comando de build. Directorio raíz: <code>./</code>.</li>
-  <li><b>Deploy</b>. En unos segundos tendrás una URL <code>https://taskflow-xxxx.vercel.app</code>.</li>
-  <li>Copia esa URL en la sección "Demo" del README y haz commit + push.</li>
+  <li>Cuenta en <code>vercel.com</code> con <b>Continue with GitHub</b> (autoriza solo verificar identidad y leer el correo).</li>
+  <li>Plan <b>Hobby</b> (gratuito, para proyectos personales) y un nombre de equipo.</li>
+  <li><b>Add New → Project → GitHub → Install</b>: se instala la app de Vercel en GitHub dando acceso <b>solo al repositorio <code>taskflow</code></b> (principio de mínimo privilegio).</li>
+  <li><b>Import</b> y configuración: Application Preset <b>Other</b>, Root Directory <code>./</code>, sin Build Command ni Output Directory.</li>
+  <li><b>Deploy</b>. Terminó en segundos y dio la URL pública.</li>
+  <li>La URL se copió a la sección "Demo" del README (commit + push).</li>
 </ol>
-<p><b>Despliegue continuo (CI/CD):</b> a partir de ahora, cada <code>git push</code> a <code>main</code> redespliega solo. Las ramas y Pull Requests generan además URLs de previsualización.</p>
-<p class="why">Es un sitio estático (solo HTML/CSS/JS), por eso no necesita servidor ni configuración.</p>
+<p><b>Despliegue continuo (CI/CD):</b> cada <code>git push</code> a <code>main</code> redespliega solo. Se comprobó dos veces: al subir la URL al README y al fusionar el Pull Request de Tailwind; tras el merge, el sitio público ya servía el CSS de Tailwind. Además, cada rama o Pull Request genera una <b>vista previa</b> con URL propia, como la de <code>feature/tailwind</code>.</p>
+<p class="why">Por qué no hace falta compilar en Vercel: es un sitio estático, y el <code>styles.css</code> de Tailwind se sube ya compilado al repositorio.</p>
 
 <h3>5.3 Documentar en el README (ya hecho)</h3>
-<p>El <code>README.md</code> incluye descripción, características, tecnologías, estructura, cómo ejecutar, modelo de datos, accesibilidad y despliegue. Solo falta que pongas la URL de Vercel y tu nombre.</p>
+<p>El <code>README.md</code> incluye descripción, enlace a la demo, características, tecnologías, estructura, cómo ejecutar, cómo trabajar con Tailwind, modelo de datos, accesibilidad y despliegue. Solo falta sustituir <i>[tu nombre]</i> en la sección de autoría.</p>
 
 <h3>5.4 Extras</h3>
 <ul>
   <li><b>Sistema de prioridades</b> (hecho): alta / media / baja con etiqueta de color.</li>
-  <li><b>Animaciones suaves</b> (hecho): entrada de tarea con <code>@keyframes</code>, salida con <code>transition</code>, barra de progreso animada.</li>
-  <li><b>Drag and drop</b> (opcional): reordenar con la API nativa <code>draggable</code>. Se puede hacer como mejora en una rama <code>feature/drag-drop</code>, ideal para practicar el flujo de ramas.</li>
+  <li><b>Animaciones suaves</b> (hecho): entrada de tarea con <code>@keyframes</code> (<code>animate-slide-in</code>), salida con transición, barra de progreso animada, y respeto a <code>prefers-reduced-motion</code>.</li>
+  <li><b>Drag and drop</b> (pendiente, opcional): reordenar con la API nativa <code>draggable</code>. Buena práctica para repetir el flujo de ramas con una rama <code>feature/drag-drop</code>.</li>
 </ul>
+
+<h3>5.5 Pendiente</h3>
+<div class="box todo">
+  <b>Colaboradores.</b> En GitHub: <i>Settings → Collaborators → Add people</i>. Falta conocer el usuario de GitHub del tutor o de un compañero; conviene preguntárselo en lugar de buscarlo por nombre, para no invitar a otra persona con un usuario parecido.
+</div>
 
 <h2>7. Cómo probar la aplicación</h2>
 <ol>
-  <li>Abre <code>TaskFlow/index.html</code> con doble clic, o ejecuta <code>node dev-server.js</code> y visita <code>http://localhost:5173</code>.</li>
+  <li>Con Node.js: <code>npm install</code> (solo la primera vez) y <code>npm start</code>; visita <code>http://localhost:5173</code>. (Mejor que abrir el archivo con doble clic: algunos navegadores restringen LocalStorage en archivos locales.)</li>
   <li><b>Crear:</b> escribe una tarea y pulsa Añadir. Prueba también enviar vacío (aparece el error).</li>
   <li><b>Completar:</b> marca el checkbox o pulsa el texto.</li>
   <li><b>Filtrar:</b> prueba Todas / Pendientes / Completadas.</li>
@@ -303,7 +368,7 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
   <li><b>Responsive:</b> F12 → icono de móvil (Ctrl+Shift+M) y prueba distintos tamaños.</li>
   <li><b>Teclado:</b> navega solo con Tab, Espacio y Enter.</li>
 </ol>
-<div class="box tip"><b>Verificación realizada.</b> He probado en un navegador: crear, validar vacío, completar, filtrar, eliminar, estadísticas y guardado en LocalStorage; y revisado el diseño en vista de escritorio y de móvil. No he probado Vercel ni GitHub (requieren tus cuentas).</div>
+<div class="box tip"><b>Verificación realizada.</b> Se probó en un navegador, tanto con el CSS manual como tras migrar a Tailwind: crear, validar vacío, completar (tachado), filtrar (botón activo), eliminar, estadísticas, colores de prioridad y guardado en LocalStorage; y se revisó el diseño en vista de escritorio y de móvil. El sitio publicado en Vercel sirve la versión de Tailwind.</div>
 
 <h2>8. Preguntas típicas del tutor</h2>
 
@@ -334,6 +399,21 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
 <p class="q">¿Qué ocurre cuando haces push en un repositorio conectado a Vercel?</p>
 <p>Vercel detecta el cambio, despliega la nueva versión automáticamente y actualiza la URL pública (despliegue continuo).</p>
 
+<p class="q">¿Qué es Tailwind y por qué migraste a él?</p>
+<p>Es un framework de clases de utilidad: se compone el diseño con clases pequeñas en el HTML (<code>p-5 rounded-xl</code>) en vez de escribir CSS aparte. Se desarrolla más rápido y el diseño es consistente. Primero hice el CSS a mano para entender los fundamentos y luego migré, como pedía el ejercicio.</p>
+
+<p class="q">¿Cómo funciona Tailwind por dentro? ¿Cargas toda la librería?</p>
+<p>No. El compilador escanea <code>index.html</code> y <code>app.js</code>, detecta qué clases se usan y genera un <code>styles.css</code> con solo esas (unos 16 KB). Por eso las clases deben aparecer escritas completas en los archivos.</p>
+
+<p class="q">¿Por qué subes <code>styles.css</code> al repositorio si se genera?</p>
+<p>Porque Vercel sirve un sitio estático sin paso de compilación. Subiendo el CSS ya compilado, el despliegue es inmediato y sin configuración. La alternativa es que Vercel ejecute el build en cada despliegue.</p>
+
+<p class="q">¿Qué problema tuviste con Git y cómo lo resolviste?</p>
+<p>El primer <code>push</code> a un repo privado devolvía "Repository not found". Era una credencial antigua de GitHub guardada en Windows. La borré del Administrador de credenciales, volví a hacer <code>push</code>, inicié sesión desde el navegador con la cuenta correcta y funcionó.</p>
+
+<p class="q">¿Qué es un Pull Request y qué ventaja tiene sobre hacer merge directo?</p>
+<p>Es una petición para fusionar una rama en <code>main</code>. Permite revisar los cambios, ejecutar comprobaciones automáticas (Vercel genera una vista previa) y dejar historial, antes de que el código llegue a producción.</p>
+
 <p class="q">¿Qué mejorarías?</p>
 <p>Editar tareas, fechas límite, drag and drop, pruebas automáticas, backend con base de datos para sincronizar entre dispositivos, y migrar a Tailwind o a un framework como React.</p>
 
@@ -351,6 +431,13 @@ const tasks = JSON.parse(localStorage.getItem("taskflow.tasks")) || [];</code></
   <tr><td>ARIA</td><td>Atributos que describen la interfaz a tecnologías de apoyo</td></tr>
   <tr><td>CI/CD</td><td>Integración y despliegue automáticos tras cada cambio</td></tr>
   <tr><td>XSS</td><td>Ataque que inyecta scripts a través de texto introducido por el usuario</td></tr>
+  <tr><td>Tailwind CSS</td><td>Framework de CSS basado en clases de utilidad</td></tr>
+  <tr><td>Clase de utilidad</td><td>Clase que hace una sola cosa (<code>p-4</code> = padding, <code>font-bold</code> = negrita)</td></tr>
+  <tr><td>Variante</td><td>Prefijo que condiciona una clase (<code>hover:</code>, <code>md:</code>, <code>aria-pressed:</code>)</td></tr>
+  <tr><td>Breakpoint</td><td>Ancho de pantalla donde cambia el diseño (<code>md</code> = 768 px)</td></tr>
+  <tr><td>npm</td><td>Gestor de paquetes de Node.js; instala dependencias y ejecuta scripts</td></tr>
+  <tr><td>Vista previa (Preview)</td><td>Despliegue temporal de una rama o Pull Request en Vercel</td></tr>
+  <tr><td>Credential Manager</td><td>Herramienta que guarda tu login de GitHub para que Git no lo pida cada vez</td></tr>
 </table>
 
 </body>
