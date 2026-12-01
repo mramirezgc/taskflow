@@ -1,0 +1,205 @@
+/* =========================================================
+   TaskFlow · styles.css
+   Estructura: 1) Variables  2) Base  3) Layout  4) Componentes
+               5) Estados hover/focus  6) Media queries
+   ========================================================= */
+
+/* 1) VARIABLES CSS: cambiar un color aquí lo cambia en toda la app */
+:root {
+  --color-bg: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-text: #0f172a;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-primary: #4f46e5;
+  --color-primary-dark: #4338ca;
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+
+  --prio-high: #dc2626;
+  --prio-medium: #d97706;
+  --prio-low: #2563eb;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgb(15 23 42 / 0.1), 0 4px 12px rgb(15 23 42 / 0.05);
+}
+
+/* 2) BASE */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;               /* Flexbox en columna: footer siempre abajo */
+  flex-direction: column;
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+h1, h2, p { margin: 0; }
+
+/* Texto solo para lectores de pantalla / enlace de salto */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  z-index: 10;
+}
+.skip-link:focus { top: 0.5rem; }
+
+/* 3) LAYOUT con Flexbox */
+.site-header {
+  text-align: center;
+  padding: 2rem 1rem 1rem;
+}
+.logo { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.03em; }
+.logo span { color: var(--color-primary); }
+.tagline { color: var(--color-muted); margin-top: 0.25rem; }
+
+.layout {
+  flex: 1;
+  display: flex;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1rem;
+  align-items: flex-start;
+}
+.main { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.sidebar { flex: 0 0 280px; position: sticky; top: 1rem; }
+
+.site-footer {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  padding: 1.5rem 1rem;
+}
+
+/* 4) COMPONENTES */
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+.card__title { font-size: 1.1rem; margin-bottom: 1rem; }
+
+/* Formulario */
+.task-form { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+.field--grow { flex: 1 1 200px; }
+.field label { font-size: 0.8rem; font-weight: 600; color: var(--color-muted); }
+
+input[type="text"], select {
+  font: inherit;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  min-height: 44px;            /* tamaño táctil cómodo en móvil */
+}
+
+.form-error { color: var(--color-danger); font-size: 0.9rem; margin-top: 0.5rem; }
+
+/* Botones */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.btn--primary { background: var(--color-primary); color: #fff; }
+.btn--ghost { background: transparent; border-color: var(--color-border); color: var(--color-muted); }
+.btn--block { width: 100%; margin-top: 1rem; }
+
+/* Filtros */
+.list-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.list-header .card__title { margin-bottom: 0; }
+.filters { display: flex; gap: 0.25rem; background: var(--color-bg); padding: 0.25rem; border-radius: 10px; }
+.filter {
+  font: inherit; font-size: 0.85rem;
+  border: 0; background: transparent; color: var(--color-muted);
+  padding: 0.45rem 0.8rem; border-radius: 8px; cursor: pointer;
+  min-height: 36px;
+}
+.filter.is-active { background: var(--color-surface); color: var(--color-primary); font-weight: 700; box-shadow: var(--shadow); }
+
+/* Lista de tareas */
+.task-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.task {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.75rem; border: 1px solid var(--color-border); border-radius: 10px;
+  animation: slide-in 0.25s ease;
+}
+.task__check { width: 22px; height: 22px; accent-color: var(--color-success); cursor: pointer; flex-shrink: 0; }
+.task__text { flex: 1; cursor: pointer; overflow-wrap: anywhere; }
+.task.is-done .task__text { text-decoration: line-through; color: var(--color-muted); }
+.task.is-removing { opacity: 0; transform: translateX(20px); transition: all 0.2s; }
+
+.badge {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  padding: 0.2rem 0.55rem; border-radius: 999px; color: #fff; flex-shrink: 0;
+}
+.badge--high { background: var(--prio-high); }
+.badge--medium { background: var(--prio-medium); }
+.badge--low { background: var(--prio-low); }
+
+.task__delete {
+  border: 0; background: transparent; color: var(--color-muted);
+  width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 1rem;
+}
+
+.empty { text-align: center; color: var(--color-muted); padding: 1.5rem 0; }
+
+/* Estadísticas */
+.stats { margin: 0; display: flex; gap: 0.5rem; }
+.stat { flex: 1; background: var(--color-bg); border-radius: 10px; padding: 0.75rem 0.5rem; text-align: center; }
+.stat dt { font-size: 0.7rem; color: var(--color-muted); }
+.stat dd { margin: 0; font-size: 1.6rem; font-weight: 800; }
+
+.progress { height: 10px; background: var(--color-border); border-radius: 999px; overflow: hidden; margin-top: 1rem; }
+.progress__bar { height: 100%; width: 0; background: var(--color-success); transition: width 0.4s ease; }
+.progress__label { font-size: 0.85rem; color: var(--color-muted); margin-top: 0.4rem; text-align: right; }
+
+/* 5) HOVER Y FOCUS (focus visible = accesibilidad por teclado) */
+.btn--primary:hover { background: var(--color-primary-dark); }
+.btn--ghost:hover { background: var(--color-bg); }
+.btn:active { transform: scale(0.97); }
+.filter:hover:not(.is-active) { color: var(--color-text); }
+.task:hover { border-color: var(--color-primary); }
+.task__delete:hover { background: #fee2e2; color: var(--color-danger); }
+
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+input[type="text"]:focus, select:focus { border-color: var(--color-primary); }
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Respeta a quien desactiva animaciones en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* 6) MEDIA QUERIES: en pantallas estrechas el panel lateral pasa arriba */
+@media (max-width: 720px) {
+  .layout { flex-direction: column-reverse; }
+  .sidebar { flex: none; width: 100%; position: static; }
+  .logo { font-size: 1.85rem; }
+  .task-form .btn { width: 100%; }
+  .task { flex-wrap: wrap; }
+}

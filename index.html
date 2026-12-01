@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Imprescindible para que la web se adapte al ancho del móvil -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TaskFlow: gestor de tareas con almacenamiento local." />
+  <title>TaskFlow</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Enlace para usuarios de teclado: salta directamente al contenido -->
+  <a class="skip-link" href="#task-input">Saltar al formulario</a>
+
+  <header class="site-header">
+    <h1 class="logo">Task<span>Flow</span></h1>
+    <p class="tagline">Organiza tu día, una tarea a la vez.</p>
+  </header>
+
+  <div class="layout">
+    <!-- CONTENIDO PRINCIPAL: formulario + filtros + lista -->
+    <main class="main">
+      <section aria-labelledby="form-title" class="card">
+        <h2 id="form-title" class="card__title">Nueva tarea</h2>
+
+        <form id="task-form" class="task-form" autocomplete="off" novalidate>
+          <div class="field field--grow">
+            <label for="task-input">Descripción</label>
+            <input type="text" id="task-input" name="text" maxlength="120"
+                   placeholder="Ej: Preparar la reunión del lunes" required />
+          </div>
+
+          <div class="field">
+            <label for="task-priority">Prioridad</label>
+            <select id="task-priority" name="priority">
+              <option value="low">Baja</option>
+              <option value="medium" selected>Media</option>
+              <option value="high">Alta</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn--primary">Añadir</button>
+        </form>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+      </section>
+
+      <section aria-labelledby="list-title" class="card">
+        <div class="list-header">
+          <h2 id="list-title" class="card__title">Mis tareas</h2>
+
+          <div class="filters" role="group" aria-label="Filtrar tareas">
+            <button type="button" class="filter is-active" data-filter="all" aria-pressed="true">Todas</button>
+            <button type="button" class="filter" data-filter="pending" aria-pressed="false">Pendientes</button>
+            <button type="button" class="filter" data-filter="done" aria-pressed="false">Completadas</button>
+          </div>
+        </div>
+
+        <!-- aria-live: los lectores de pantalla anuncian los cambios -->
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+        <p id="empty-state" class="empty" hidden></p>
+      </section>
+    </main>
+
+    <!-- PANEL LATERAL: estadísticas -->
+    <aside class="sidebar" aria-labelledby="stats-title">
+      <div class="card">
+        <h2 id="stats-title" class="card__title">Estadísticas</h2>
+
+        <dl class="stats">
+          <div class="stat"><dt>Total</dt><dd id="stat-total">0</dd></div>
+          <div class="stat"><dt>Pendientes</dt><dd id="stat-pending">0</dd></div>
+          <div class="stat"><dt>Completadas</dt><dd id="stat-done">0</dd></div>
+        </dl>
+
+        <div class="progress" role="progressbar" aria-label="Progreso de tareas"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+          <div class="progress__bar" id="progress-bar"></div>
+        </div>
+        <p class="progress__label"><span id="stat-percent">0</span>% completado</p>
+
+        <button type="button" id="clear-done" class="btn btn--ghost btn--block">
+          Eliminar completadas
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>TaskFlow · Proyecto de prácticas · Datos guardados en tu navegador</p>
+  </footer>
+
+  <!-- PLANTILLA: JavaScript la clona para cada tarea (no se muestra por sí sola) -->
+  <template id="task-template">
+    <li class="task">
+      <input type="checkbox" class="task__check" />
+      <label class="task__text"></label>
+      <span class="badge"></span>
+      <button type="button" class="task__delete">✕</button>
+    </li>
+  </template>
+</body>
+</html>
