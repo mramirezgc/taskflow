@@ -16,7 +16,7 @@ Aplicación web de gestión de tareas. Permite **crear, completar, eliminar y fi
 - Filtrar por: todas, pendientes, completadas
 - Estadísticas: total, pendientes, completadas y barra de progreso
 - Persistencia con LocalStorage: las tareas siguen ahí al recargar
-- Responsive (Flexbox + media queries)
+- Responsive con Tailwind (Flexbox + breakpoint `md`)
 - Accesible: navegación por teclado, `label`, atributos `aria-*`, foco visible
 - Animaciones suaves (respeta `prefers-reduced-motion`)
 
@@ -25,30 +25,41 @@ Aplicación web de gestión de tareas. Permite **crear, completar, eliminar y fi
 | Tecnología | Uso |
 |---|---|
 | HTML5 semántico | Estructura (`header`, `main`, `aside`, `template`…) |
-| CSS3 | Variables, Flexbox, media queries, animaciones |
+| Tailwind CSS v4 | Estilos con clases de utilidad (diseño responsive, estados, animaciones) |
 | JavaScript (ES6+) | Lógica, renderizado del DOM, LocalStorage |
 
 ## Estructura del proyecto
 
 ```
 TaskFlow/
-├── index.html      # Estructura de la página
-├── styles.css      # Estilos y diseño responsive
+├── index.html      # Estructura de la página (con clases de Tailwind)
+├── src/input.css   # Fuente de Tailwind: tema y estilos base
+├── styles.css      # CSS GENERADO por Tailwind (no editar a mano)
 ├── app.js          # Lógica de la aplicación
 ├── dev-server.js   # Servidor local opcional (Node.js)
+├── package.json    # Dependencias y scripts
 └── docs/           # Documentación del proceso
 ```
 
 ## Ejecutar en local
 
-Opción 1: abrir `index.html` directamente en el navegador.
-
-Opción 2: con Node.js instalado:
+Con Node.js instalado:
 
 ```bash
-node dev-server.js
-# abre http://localhost:5173
+npm install          # solo la primera vez
+npm start            # abre http://localhost:5173
 ```
+
+## Trabajar con Tailwind
+
+`styles.css` se genera a partir de `src/input.css` escaneando las clases usadas en `index.html` y `app.js`. Tras cambiar clases, regenera el CSS:
+
+```bash
+npm run build:css    # compila una vez
+npm run watch:css    # recompila automáticamente al guardar
+```
+
+`styles.css` se sube al repositorio ya compilado, así Vercel sirve el sitio sin necesidad de ejecutar ningún paso de compilación.
 
 ## Modelo de datos
 
