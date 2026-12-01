@@ -24,6 +24,8 @@ const emptyState = document.getElementById("empty-state");
 const template = document.getElementById("task-template");
 const filterButtons = document.querySelectorAll("[data-filter]");
 const clearDoneBtn = document.getElementById("clear-done");
+const reorderHint = document.getElementById("reorder-hint");
+const srStatus = document.getElementById("sr-status");
 
 const PRIORITY_LABEL = { low: "Baja", medium: "Media", high: "Alta" };
 
@@ -119,9 +121,15 @@ function render() {
     const del = item.querySelector("[data-delete]");
     del.setAttribute("aria-label", "Eliminar tarea: " + task.text);
 
+    // Reordenar solo tiene sentido viendo TODAS las tareas (con filtro, el orden sería ambiguo)
+    const handle = item.querySelector("[data-handle]");
+    handle.hidden = currentFilter !== "all";
+    handle.setAttribute("aria-label", "Reordenar tarea: " + task.text + ". Usa las flechas arriba y abajo.");
+
     list.appendChild(item);
   });
 
+  reorderHint.hidden = !(currentFilter === "all" && tasks.length > 1);
   renderEmptyState(visible.length);
   renderStats();
 }
@@ -194,6 +202,73 @@ filterButtons.forEach((btn) => {
 });
 
 clearDoneBtn.addEventListener("click", clearCompleted);
+
+/* ---------- Reordenar: arrastrar y soltar ----------
+   Se usan Pointer Events (no la API "draggable" de HTML5) porque funcionan igual
+   con ratón, dedo y lápiz. La API nativa no funciona bien en pantallas táctiles.
+   Idea: mientras se arrastra, se mueve el <li> en el DOM; al soltar, se lee el
+   nuevo orden del DOM, se reordena el array "tasks" y se guarda. */
+let dragItem = null;
+
+list.addEventListener("pointerdown", (e) => {
+  const handle = e.target.closest("[data-handle]");
+  if (!handle || e.button > 0) return; // solo botón principal / toque
+  dragItem = handle.closest("[data-task]");
+  dragItem.dataset.dragging = "true";
+  try {
+    handle.setPointerCapture(e.pointerId); // seguir recibiendo eventos aunque el puntero salga del asa
+  } catch {
+    /* algunos entornos no permiten capturar el puntero; el arrastre sigue funcionando */
+  }
+});
+
+list.addEventListener("pointermove", (e) => {
+  if (!dragItem) return;
+
+  // Desplazamiento automático si se arrastra cerca del borde de la pantalla
+  if (e.clientY < 60) window.scrollBy(0, -12);
+  else if (e.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
+
+  // ¿Sobre qué tarea está el puntero?
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-task]");
+  if (!over || over === dragItem || over.parentElement !== list) return;
+
+  // Mitad superior => colocar antes; mitad inferior => colocar después
+  const rect = over.getBoundingClientRect();
+  const placeAfter = e.clientY > rect.top + rect.height / 2;
+  list.insertBefore(dragItem, placeAfter ? over.nextSibling : over);
+});
+
+function endDrag() {
+  if (!dragItem) return;
+  delete dragItem.dataset.dragging;
+  dragItem = null;
+
+  // Nuevo orden = orden actual de los <li> en el DOM
+  const order = [...list.querySelectorAll("[data-task]")].map((li) => li.dataset.id);
+  if (order.length !== tasks.length) return; // seguridad: solo con todas visibles
+  tasks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  saveTasks(); // el DOM ya está en el orden correcto: no hace falta redibujar
+}
+list.addEventListener("pointerup", endDrag);
+list.addEventListener("pointercancel", endDrag);
+
+/* Alternativa accesible: con el asa enfocada, flechas ↑ ↓ mueven la tarea */
+list.addEventListener("keydown", (e) => {
+  const handle = e.target.closest("[data-handle]");
+  if (!handle || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+  e.preventDefault(); // evita que la página haga scroll
+
+  const id = handle.closest("[data-task]").dataset.id;
+  const from = tasks.findIndex((t) => t.id === id);
+  const to = e.key === "ArrowUp" ? from - 1 : from + 1;
+  if (to < 0 || to >= tasks.length) return;
+
+  [tasks[from], tasks[to]] = [tasks[to], tasks[from]];
+  update();
+  list.querySelector(`[data-id="${CSS.escape(id)}"] [data-handle]`)?.focus(); // conservar el foco
+  srStatus.textContent = `Tarea movida a la posición ${to + 1} de ${tasks.length}.`;
+});
 
 /* Primer pintado al cargar la página */
 render();
