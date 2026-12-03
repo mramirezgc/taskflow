@@ -4,6 +4,3 @@ node_modules/
 Thumbs.db
 .claude/
 *.log
-
-# Documentación personal de estudio (solo en local)
-docs/
