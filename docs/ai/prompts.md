@@ -99,6 +99,43 @@
 
 **Qué mejoraría:** Como ya sabía cómo lo hizo con el verde, le pediría que use el mismo método, para que el código quede igual y sea más fácil de entender.
 
+### Prompt 8: rol (con y sin)
+**Herramienta:** ChatGPT
+**Objetivo:** ver cómo cambia la respuesta si le digo a la IA quién es.
+
+**Prompt sin rol:**
+> Explícame qué es una función en JavaScript.
+
+**Prompt con rol:**
+> Actúa como una profesora de JavaScript para principiantes, con frases cortas y un ejemplo cotidiano. Explícame qué es una función en JavaScript.
+
+**Resultado:** sin rol la respuesta fue más larga y completa: explicó cómo crear una función, llamarla, los parámetros y `return`, y añadió un resumen visual y 3 preguntas. Con rol fue más corta y cercana: usó emojis, la comparó con una cafetera y puso solo 1 pregunta. Pero no explicó `return`.
+
+**Qué aprendí:** el rol cambia el **tono** y la **longitud**. Es útil para que sea más fácil de leer, pero la respuesta tiene **menos contenido**. Si necesito que sea completa, tengo que pedirlo también.
+
+### Prompt 9: few-shot (con y sin ejemplos)
+**Herramienta:** ChatGPT
+**Objetivo:** ver si dar ejemplos mejora el resultado.
+
+**Prompt sin ejemplos:**
+> Convierte esta tarea en una frase corta: {text: "Subir a GitHub", completed: false}
+
+**Prompt con ejemplos:**
+> Convierte cada tarea en una frase corta.
+> Ejemplo 1: {text: "Comprar pan", completed: true} → "Hecho: Comprar pan"
+> Ejemplo 2: {text: "Estudiar", completed: false} → "Pendiente: Estudiar"
+> Ahora hazlo con: {text: "Subir a GitHub", completed: false}
+
+**Resultado:** sin ejemplos respondió "Subir el proyecto a GitHub." y no tuvo en cuenta que estaba pendiente. Con ejemplos respondió "Pendiente: Subir a GitHub", con el formato exacto de los ejemplos.
+
+**Qué aprendí:** cuando necesito un **formato concreto**, los ejemplos funcionan mucho mejor que explicarlo con palabras. Con dos ejemplos le basta para copiar el patrón.
+
+### Conclusión de las técnicas
+
+- **Rol:** sirve para cambiar el tono y el nivel de la explicación.
+- **Few-shot:** sirve para obtener un formato exacto.
+- Los dos se pueden **combinar**: un rol para el tono y ejemplos para el formato.
+
 ## Qué he aprendido sobre escribir prompts
 
 - Indicar el **resultado esperado** y las **restricciones** (por ejemplo, "sin cambiar nada" o "solo explicar") evita cambios no deseados.
