@@ -4,9 +4,9 @@ Aplicación web de gestión de tareas con **frontend** (HTML + Tailwind + JavaSc
 
 > Proyecto de prácticas · Fase 1: frontend con LocalStorage · Fase 2: mejoras con IA · **Fase 3: API REST en Node.js y conexión del frontend**.
 
-## Demo del frontend (Fases 1-2)
+## Demo
 
-🔗 https://taskflow-ashen-sigma-91.vercel.app/ — es un sitio estático. La API de la Fase 3 corre en local (`http://localhost:3000`), así que **para usar la versión con servidor hay que arrancar ambos procesos en el ordenador** (ver más abajo). Desplegada en Vercel, la web mostraría el estado de error de red porque no encuentra el servidor.
+🔗 https://taskflow-ashen-sigma-91.vercel.app/ — el frontend está en Vercel y la API en Render (`https://taskflow-jg0l.onrender.com`). `src/api/client.js` elige la API según dónde se abra la web: en `localhost` usa tu servidor local y en cualquier otro sitio la de Render. **Aviso:** el plan gratuito de Render duerme el servicio tras un rato sin uso, así que la primera carga puede tardar 30-60 s (se ve el spinner de carga); además las tareas se guardan en memoria y se pierden cuando el servicio se reinicia.
 
 ## Características
 
@@ -193,7 +193,7 @@ Las mismas comprobaciones están automatizadas en `server/test/api.test.js` (`np
 ## Frontend: capa de red y estados de la interfaz
 
 - **`src/api/client.js`** es el único archivo que conoce la URL de la API y usa `fetch`. Exporta `api.getTasks()`, `createTask()`, `updateTask()`, `deleteTask()`, `deleteCompleted()` y `reorderTasks()`.
-- `fetch` **no rechaza** la promesa con un 400/404/500, solo cuando no hay respuesta (servidor caído, sin red). El cliente lo unifica: comprueba `response.ok` y lanza siempre un `ApiError` con `status` y un mensaje legible. Cada petición tiene un *timeout* de 8 s (`AbortSignal.timeout`).
+- `fetch` **no rechaza** la promesa con un 400/404/500, solo cuando no hay respuesta (servidor caído, sin red). El cliente lo unifica: comprueba `response.ok` y lanza siempre un `ApiError` con `status` y un mensaje legible. Cada petición tiene un *timeout* de 60 s (el arranque en frío de Render es lento) (`AbortSignal.timeout`).
 - **Los tres estados** los controla `setNetStatus()` en `app.js` y se muestran en el aviso `#net-status`:
   - **Carga:** spinner mientras viaja la petición (en las acciones cortas solo aparece si tarda más de 250 ms, para evitar parpadeos).
   - **Éxito:** el aviso se oculta y se pintan las tareas.
