@@ -106,8 +106,13 @@ function getCompletedTasks(list) {
   return list.filter((task) => task.completed);
 }
 
+/* Devuelve solo las tareas pendientes (las que NO están completadas) */
+function getPendingTasks(list) {
+  return list.filter((task) => !task.completed);
+}
+
 function getVisibleTasks() {
-  if (currentFilter === "pending") return tasks.filter((t) => !t.completed);
+  if (currentFilter === "pending") return getPendingTasks(tasks);
   if (currentFilter === "done") return getCompletedTasks(tasks);
   return tasks;
 }
@@ -126,6 +131,8 @@ function render() {
     if (task.completed) {
       if (currentFilter === "done") item.dataset.highlight = "true";
       else item.dataset.done = "true";
+    } else if (currentFilter === "pending") {
+      item.dataset.pending = "true"; // en el filtro "Pendientes" se resaltan en naranja
     }
 
     const check = item.querySelector("[data-check]");
