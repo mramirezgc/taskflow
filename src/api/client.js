@@ -5,11 +5,14 @@
    nada de HTTP.
    ========================================================= */
 
-/** Dirección de la API (el servidor de la carpeta server/). */
-export const API_URL = "http://localhost:3000/api/v1/tasks";
+/** Dirección de la API: tu servidor local si abres la web en tu ordenador, y el de Render en producción. */
+const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+export const API_URL = isLocal
+  ? "http://localhost:3000/api/v1/tasks"
+  : "https://taskflow-jg0l.onrender.com/api/v1/tasks";
 
-/** Tiempo máximo de espera por petición (ms): evita quedarse cargando para siempre. */
-const TIMEOUT_MS = 8000;
+/** Tiempo máximo de espera por petición (ms). Alto a propósito: el plan gratuito de Render tarda 30-60 s en despertar. */
+const TIMEOUT_MS = 60000;
 
 /**
  * Error de la API. `status` es el código HTTP (400, 404, 500...) o 0 si ni siquiera
