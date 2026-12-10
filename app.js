@@ -24,6 +24,8 @@ const MAX_TASK_LENGTH = 120;
 let tasks = []; // se rellena cuando la Promise de loadTasks() se cumple (ver el final del archivo)
 let currentFilter = "all";
 let currentSearch = "";
+/** Prioridad filtrada: "all", "low", "medium" o "high". No se guarda en LocalStorage. */
+let currentPriority = "all";
 
 
 /* ---------- Referencias al DOM ---------- */
@@ -39,6 +41,7 @@ const clearDoneBtn = document.getElementById("clear-done");
 const reorderHint = document.getElementById("reorder-hint");
 const srStatus = document.getElementById("sr-status");
 const searchInput = document.getElementById("task-search");
+const priorityFilter = document.getElementById("priority-filter");
 const PRIORITY_LABEL = { low: "Baja", medium: "Media", high: "Alta" };
 
 /** Prioridades permitidas ("low", "medium", "high"). */
@@ -201,8 +204,17 @@ function formatCreatedAt(timestamp) {
 }
 
 /**
- * Devuelve las tareas que se deben mostrar según el filtro activo.
- * @returns {Task[]} Todas, solo las pendientes o solo las completadas.
+ * Indica si hay algún filtro, búsqueda o prioridad activos (es decir, si la lista
+ * que se ve no es la lista completa).
+ * @returns {boolean}
+ */
+function isListNarrowed() {
+  return currentFilter !== "all" || currentPriority !== "all" || currentSearch.trim() !== "";
+}
+
+/**
+ * Devuelve las tareas que se deben mostrar según el filtro, la prioridad y la búsqueda.
+ * @returns {Task[]}
  */
 function getVisibleTasks() {
   // 1. Primero el filtro (Todas, Pendientes, Completadas)
@@ -210,7 +222,12 @@ function getVisibleTasks() {
   if (currentFilter === "pending") visible = getPendingTasks(tasks);
   else if (currentFilter === "done") visible = getCompletedTasks(tasks);
 
-  // 2. Después la búsqueda
+  // 2. Después la prioridad
+  if (currentPriority !== "all") {
+    visible = visible.filter((task) => task.priority === currentPriority);
+  }
+
+  // 3. Por último la búsqueda
   const query = currentSearch.trim().toLowerCase();
   if (query === "") return visible;
   return visible.filter((task) => task.text.toLowerCase().includes(query));
@@ -256,15 +273,15 @@ function render() {
     const del = item.querySelector("[data-delete]");
     del.setAttribute("aria-label", "Eliminar tarea: " + task.text);
 
-    // Reordenar solo tiene sentido viendo TODAS las tareas (con filtro, el orden sería ambiguo)
+    // Reordenar solo tiene sentido viendo TODAS las tareas (con filtro o búsqueda, el orden sería ambiguo)
     const handle = item.querySelector("[data-handle]");
-    handle.hidden = currentFilter !== "all";
+    handle.hidden = isListNarrowed();
     handle.setAttribute("aria-label", "Reordenar tarea: " + task.text + ". Usa las flechas arriba y abajo.");
 
     list.appendChild(item);
   });
 
-  reorderHint.hidden = !(currentFilter === "all" && tasks.length > 1);
+  reorderHint.hidden = isListNarrowed() || tasks.length < 2;
   renderEmptyState(visible.length);
   renderStats();
 }
@@ -276,7 +293,15 @@ function renderEmptyState(visibleCount) {
     done: "Aún no has completado ninguna tarea.",
   };
   emptyState.hidden = visibleCount > 0;
-  emptyState.textContent = messages[currentFilter];
+
+  const query = currentSearch.trim();
+  if (tasks.length > 0 && query !== "") {
+    emptyState.textContent = `No hay tareas que coincidan con «${query}».`;
+  } else if (tasks.length > 0 && currentPriority !== "all") {
+    emptyState.textContent = `No hay tareas con prioridad ${PRIORITY_LABEL[currentPriority].toLowerCase()}.`;
+  } else {
+    emptyState.textContent = messages[currentFilter];
+  }
 }
 
 function renderStats() {
@@ -357,6 +382,12 @@ searchInput.addEventListener("input", () => {
   // 2. llama a render()
   render();
 });
+/* Filtro por prioridad: se actualiza la lista al cambiar la opción */
+priorityFilter.addEventListener("change", () => {
+  currentPriority = priorityFilter.value;
+  render();
+});
+
 filterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     currentFilter = btn.dataset.filter;

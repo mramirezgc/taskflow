@@ -57,9 +57,6 @@
       <section aria-labelledby="list-title" class="rounded-xl bg-white p-5 shadow">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 id="list-title" class="text-lg font-bold">Mis tareas</h2>
-          <input type="search" id="task-search" maxlength="120"
-                 placeholder="Buscar tareas..." aria-label="Buscar tareas"
-                 class="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus:border-brand" />
           <!-- aria-pressed:* aplica estilos cuando el botón tiene aria-pressed="true" -->
           <div class="flex gap-1 rounded-[10px] bg-slate-100 p-1" role="group" aria-label="Filtrar tareas">
             <button type="button" data-filter="all" aria-pressed="true"
@@ -69,6 +66,20 @@
             <button type="button" data-filter="done" aria-pressed="false"
                     class="min-h-9 cursor-pointer rounded-lg px-3 text-sm text-slate-500 hover:text-slate-900 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-brand aria-pressed:shadow">Completadas</button>
           </div>
+        </div>
+
+        <!-- Búsqueda por texto y filtro por prioridad: funcionan junto con los botones de arriba -->
+        <div class="mb-4 flex flex-wrap gap-3">
+          <input type="search" id="task-search" maxlength="120"
+                 placeholder="Buscar tareas..." aria-label="Buscar tareas"
+                 class="min-h-11 min-w-0 flex-[1_1_200px] rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus:border-brand" />
+          <select id="priority-filter" aria-label="Filtrar por prioridad"
+                  class="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus:border-brand">
+            <option value="all" selected>Todas las prioridades</option>
+            <option value="high">Prioridad alta</option>
+            <option value="medium">Prioridad media</option>
+            <option value="low">Prioridad baja</option>
+          </select>
         </div>
 
         <!-- aria-live: los lectores de pantalla anuncian los cambios -->
