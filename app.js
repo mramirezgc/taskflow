@@ -210,22 +210,37 @@ function renderStats() {
 }
 
 /* ---------- Eventos ---------- */
+/* Validación: devuelve el mensaje de error, o "" si el texto es válido. */
+function validateTaskText(text) {
+  if (!text) return "Escribe una descripción para la tarea.";
+  return "";
+}
+
+function showFormError(message) {
+  errorMsg.textContent = message;
+  errorMsg.hidden = false;
+  input.focus();
+}
+
+function resetForm() {
+  errorMsg.hidden = true;
+  form.reset();
+  prioritySelect.value = "medium";
+  input.focus();
+}
+
 form.addEventListener("submit", (e) => {
   e.preventDefault(); // evita que el formulario recargue la página
   const text = input.value.trim();
 
-  if (!text) {
-    errorMsg.textContent = "Escribe una descripción para la tarea.";
-    errorMsg.hidden = false;
-    input.focus();
+  const error = validateTaskText(text);
+  if (error) {
+    showFormError(error);
     return;
   }
 
-  errorMsg.hidden = true;
   addTask(text, prioritySelect.value);
-  form.reset();
-  prioritySelect.value = "medium";
-  input.focus();
+  resetForm();
 });
 
 /* Delegación de eventos: un único listener para toda la lista */
