@@ -1,6 +1,6 @@
 # Ingeniería de prompts y experimentos
 
-> Estado: en curso. El 5.1, el 5.2 y el 5.3 están completos; el 5.4 está pendiente.
+> Estado: completo. El 5.1, el 5.2, el 5.3 y el 5.4 están documentados. En el 5.4 no pude comparar Copilot con Cursor porque el plan gratuito no ofrecía modelos.
 
 ## 5.1 Roles y few-shot
 
@@ -93,4 +93,36 @@ En la búsqueda que hice yo, el asa de arrastrar seguía visible mientras buscab
 
 ## 5.4 Reflexión final y GitHub Copilot
 
-_(Pendiente.)_
+### Prueba de GitHub Copilot
+
+Instalé GitHub Copilot en Visual Studio Code con el **plan gratuito**, pero **no pude completar la comparación con Cursor**.
+
+- **Instalación y cuenta:** bien. La cuenta aparece como Copilot Free y el uso estaba al 0 %, así que no había gastado el cupo.
+- **Chat:** no funcionó. En modo Auto daba el error *"The selected model is not available in this session"*, y la lista de modelos solo ofrecía opciones de pago (Upgrade). Reinicié VS Code y seguía igual.
+- **Decisión:** no pagué el plan, porque era solo para un ejercicio de prácticas.
+- **Resultado:** no tengo datos reales para decir si Copilot es mejor o peor que Cursor. Prefiero decirlo así que inventar una comparación.
+
+**Permisos:** al iniciar sesión, la aplicación de Copilot pedía permisos muy amplios: datos personales, editar workflows y gestionar organizaciones. Los revisé antes de decidir.
+
+### Riesgos de usar IA
+
+- **Código que no entiendo.** Si acepto un cambio sin entenderlo, luego no sé arreglarlo ni explicárselo a mi tutor.
+- **La IA se equivoca con seguridad.** Me pasó con las funciones sin JSDoc: la primera respuesta decía 4 y eran 5. Hay que comprobar siempre.
+- **Una función nueva puede romper otra.** Mi búsqueda dejó un fallo en el arrastre, y solo apareció al comparar versiones.
+- **Permisos y privacidad.** Estas herramientas piden acceso a mi cuenta y a mis repositorios. Hay que leer lo que se acepta.
+- **Dependencia y límites.** Me quedé sin créditos en Cursor y Copilot gratuito no ofrecía modelos. Si solo sé trabajar con IA, me quedo parada cuando falla.
+
+### Beneficios
+
+- **Ahorra tiempo** en tareas repetitivas, como documentar o hacer el refactor.
+- **Explica código** que no conozco, como las Promises.
+- **Propone casos extremos** que no se me habrían ocurrido.
+- **Con y sin IA aprendo más:** hacer yo la búsqueda sin ayuda me enseñó cosas que no habría aprendido solo leyendo.
+
+### Cómo lo voy a usar
+
+1. Pedir primero que me lo **explique** y luego el código.
+2. **Probar** todo en el navegador antes de aceptarlo.
+3. Hacer a mano al menos una parte de cada cosa que me importe aprender.
+4. Un cambio por rama, y **revisar el diff** antes del commit.
+5. No dar permisos que no entiendo.
