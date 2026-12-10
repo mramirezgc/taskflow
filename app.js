@@ -79,8 +79,11 @@ function addTask(text, priority) {
 }
 
 function toggleTask(id) {
+  // Busca en el array la tarea cuyo id coincide con el recibido
   const task = tasks.find((t) => t.id === id);
+  // Si existe, invierte completed: true pasa a false y false a true
   if (task) task.completed = !task.completed;
+  // Guarda el array y vuelve a dibujar la lista con el filtro activo
   update();
 }
 
@@ -109,6 +112,19 @@ function getCompletedTasks(list) {
 /* Devuelve solo las tareas pendientes (las que NO están completadas) */
 function getPendingTasks(list) {
   return list.filter((task) => !task.completed);
+}
+
+/* Fecha legible a partir del timestamp createdAt (ms). Vacío si no hay fecha válida. */
+function formatCreatedAt(timestamp) {
+  const date = new Date(timestamp);
+  if (!timestamp || Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("es", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function getVisibleTasks() {
@@ -142,6 +158,12 @@ function render() {
     const label = item.querySelector("[data-text]");
     label.htmlFor = checkId;
     label.textContent = task.text; // textContent evita inyección de HTML (XSS)
+
+    const created = item.querySelector("[data-created]");
+    const createdLabel = formatCreatedAt(task.createdAt);
+    created.dateTime = createdLabel ? new Date(task.createdAt).toISOString() : "";
+    created.textContent = createdLabel ? "Creada el " + createdLabel : "";
+    created.hidden = !createdLabel;
 
     const badge = item.querySelector("[data-badge]");
     badge.textContent = PRIORITY_LABEL[task.priority] || "Media";

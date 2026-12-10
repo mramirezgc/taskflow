@@ -134,7 +134,10 @@
         </svg>
       </button>
       <input type="checkbox" data-check class="size-[22px] shrink-0 cursor-pointer accent-green-600" />
-      <label data-text class="flex-1 cursor-pointer wrap-anywhere group-data-done:text-slate-500 group-data-done:line-through group-data-highlight:font-medium group-data-highlight:text-green-800 group-data-pending:font-medium group-data-pending:text-orange-800"></label>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <label data-text class="cursor-pointer wrap-anywhere group-data-done:text-slate-500 group-data-done:line-through group-data-highlight:font-medium group-data-highlight:text-green-800 group-data-pending:font-medium group-data-pending:text-orange-800"></label>
+        <time data-created class="text-xs text-slate-500"></time>
+      </div>
       <span data-badge class="shrink-0 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase text-white"></span>
       <button type="button" data-delete
               class="size-9 shrink-0 cursor-pointer rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-600">✕</button>
