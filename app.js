@@ -23,6 +23,8 @@ const MAX_TASK_LENGTH = 120;
 /** @type {Task[]} */
 let tasks = []; // se rellena cuando la Promise de loadTasks() se cumple (ver el final del archivo)
 let currentFilter = "all";
+let currentSearch = "";
+
 
 /* ---------- Referencias al DOM ---------- */
 const form = document.getElementById("task-form");
@@ -36,7 +38,7 @@ const filterButtons = document.querySelectorAll("[data-filter]");
 const clearDoneBtn = document.getElementById("clear-done");
 const reorderHint = document.getElementById("reorder-hint");
 const srStatus = document.getElementById("sr-status");
-
+const searchInput = document.getElementById("task-search");
 const PRIORITY_LABEL = { low: "Baja", medium: "Media", high: "Alta" };
 
 /** Prioridades permitidas ("low", "medium", "high"). */
@@ -203,9 +205,15 @@ function formatCreatedAt(timestamp) {
  * @returns {Task[]} Todas, solo las pendientes o solo las completadas.
  */
 function getVisibleTasks() {
-  if (currentFilter === "pending") return getPendingTasks(tasks);
-  if (currentFilter === "done") return getCompletedTasks(tasks);
-  return tasks;
+  // 1. Primero el filtro (Todas, Pendientes, Completadas)
+  let visible = tasks;
+  if (currentFilter === "pending") visible = getPendingTasks(tasks);
+  else if (currentFilter === "done") visible = getCompletedTasks(tasks);
+
+  // 2. Después la búsqueda
+  const query = currentSearch.trim().toLowerCase();
+  if (query === "") return visible;
+  return visible.filter((task) => task.text.toLowerCase().includes(query));
 }
 
 /** Redibuja la lista de tareas, el mensaje de lista vacía y las estadísticas. */
@@ -343,7 +351,12 @@ list.addEventListener("click", (e) => {
   item.dataset.removing = "true"; // activa la animación de salida (data-removing:)
   setTimeout(() => deleteTask(item.dataset.id), 200);
 });
-
+searchInput.addEventListener("input", () => {
+  // 1. guarda lo escrito en tu variable
+  currentSearch = searchInput.value;
+  // 2. llama a render()
+  render();
+});
 filterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     currentFilter = btn.dataset.filter;
