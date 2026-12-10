@@ -1,11 +1,12 @@
 /* =========================================================
    TaskFlow · app.js
-   Flujo: estado (array) -> guardar -> render. La UI siempre se
-   dibuja a partir del array "tasks" (única fuente de verdad).
+   Flujo: acción del usuario -> petición al servidor (src/api/client.js)
+   -> si sale bien, se actualiza el array "tasks" -> render. La UI siempre
+   se dibuja a partir del array "tasks" (copia local de lo que hay en el servidor).
    ========================================================= */
 "use strict";
 
-const STORAGE_KEY = "taskflow.tasks";
+import { api, ApiError } from "./src/api/client.js";
 
 /**
  * Una tarea de la lista.
@@ -21,12 +22,14 @@ const STORAGE_KEY = "taskflow.tasks";
 const MAX_TASK_LENGTH = 120;
 
 /** @type {Task[]} */
-let tasks = []; // se rellena cuando la Promise de loadTasks() se cumple (ver el final del archivo)
+let tasks = []; // se rellena con la respuesta del servidor (ver loadTasks al final del archivo)
+/** false hasta que llega la primera respuesta del servidor (para no mostrar "no hay tareas" mientras carga). */
+let tasksLoaded = false;
 let currentFilter = "all";
 let currentSearch = "";
-/** Prioridad filtrada: "all", "low", "medium" o "high". No se guarda en LocalStorage. */
+/** Prioridad filtrada: "all", "low", "medium" o "high". Solo vive en la página. */
 let currentPriority = "all";
-/** Id de la tarea que se está editando (null = ninguna). No se guarda en LocalStorage. */
+/** Id de la tarea que se está editando (null = ninguna). Solo vive en la página. */
 let editingId = null;
 
 
@@ -44,10 +47,12 @@ const reorderHint = document.getElementById("reorder-hint");
 const srStatus = document.getElementById("sr-status");
 const searchInput = document.getElementById("task-search");
 const priorityFilter = document.getElementById("priority-filter");
+const submitBtn = form.querySelector('button[type="submit"]');
+const netStatus = document.getElementById("net-status");
+const netMessage = document.getElementById("net-message");
+const netSpinner = document.getElementById("net-spinner");
+const netRetry = document.getElementById("net-retry");
 const PRIORITY_LABEL = { low: "Baja", medium: "Media", high: "Alta" };
-
-/** Prioridades permitidas ("low", "medium", "high"). */
-const VALID_PRIORITIES = Object.keys(PRIORITY_LABEL);
 
 /* Clases de Tailwind por prioridad. Deben escribirse COMPLETAS (no construidas
    con concatenación) para que Tailwind las detecte al compilar el CSS. */
@@ -57,134 +62,183 @@ const PRIORITY_CLASS = {
   high: "bg-red-600",
 };
 
-/* ---------- Persistencia (LocalStorage con Promises) ----------
-   LocalStorage es síncrono, pero lo envolvemos en Promises para que el resto de
-   la app no dependa de ello: mañana se podría cambiar por fetch() a un servidor
-   sin tocar nada más. Una Promise = "te prometo el resultado más adelante". */
+/* ---------- Estado de red (carga / éxito / error) ----------
+   El servidor tarda en responder y puede fallar. La interfaz muestra siempre
+   uno de tres estados en el aviso #net-status:
+     "loading" -> la petición está viajando al servidor (spinner)
+     "success" -> todo bien: el aviso se oculta y se pintan las tareas
+     "error"   -> algo falló (400, 404, 500, servidor caído...): mensaje en rojo */
+let netState = "success";
 
 /**
- * Limpia los datos leídos de LocalStorage: descarta lo que no sea una tarea
- * válida (sin id o sin texto) y corrige los campos que falten o sean incorrectos.
- * @param {unknown} data - Lo que se leyó de LocalStorage (puede estar corrupto).
- * @returns {Task[]} Lista de tareas válidas (vacía si data no es un array).
+ * Cambia el aviso de estado de red.
+ * @param {"loading"|"success"|"error"} state
+ * @param {string} [message]
  */
-function sanitizeTasks(data) {
-  if (!Array.isArray(data)) return [];
-  return data
-    .filter((t) => t && typeof t.id === "string" && typeof t.text === "string" && t.text.trim() !== "")
-    .map((t) => ({
-      id: t.id,
-      text: t.text,
-      priority: VALID_PRIORITIES.includes(t.priority) ? t.priority : "medium",
-      completed: t.completed === true,
-      createdAt: Number.isFinite(t.createdAt) ? t.createdAt : 0,
-    }));
+function setNetStatus(state, message = "") {
+  netState = state;
+  netStatus.hidden = state === "success";
+  netStatus.dataset.state = state;
+  netStatus.setAttribute("role", state === "error" ? "alert" : "status");
+  netMessage.textContent = message;
+  netSpinner.toggleAttribute("hidden", state !== "loading"); // el <svg> no tiene la propiedad .hidden
+  netRetry.hidden = state !== "error";
 }
 
 /**
- * Carga las tareas guardadas en LocalStorage.
- * @returns {Promise<Task[]>} Se cumple con las tareas; se rechaza si el JSON está
- *   corrupto o LocalStorage está bloqueado.
+ * Ejecuta una operación contra el servidor gestionando los tres estados de red.
+ * El spinner solo aparece si la petición tarda más de 250 ms (evita parpadeos).
+ * @param {string} loadingMessage - Texto mientras espera.
+ * @param {() => Promise<void>} action - La operación (hace la petición y actualiza `tasks`).
+ * @param {(message: string) => void} [onInvalid] - Si el servidor responde 400, el mensaje
+ *   se entrega aquí (junto al campo del formulario) en lugar de en el aviso general.
+ * @returns {Promise<boolean>} true si salió bien, false si falló (el error ya se mostró).
  */
-function loadTasks() {
-  return new Promise((resolve, reject) => {
-    try {
-      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      resolve(sanitizeTasks(data)); // se cumple: entrego las tareas ya limpias
-    } catch (error) {
-      reject(error); // se rompe: JSON corrupto o LocalStorage bloqueado
+async function run(loadingMessage, action, onInvalid) {
+  if (netState === "error") setNetStatus("success"); // una acción nueva borra el error anterior
+  const timer = setTimeout(() => {
+    if (netState !== "error") setNetStatus("loading", loadingMessage);
+  }, 250);
+
+  try {
+    await action();
+    return true;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error; // un bug nuestro: que se vea en la consola
+
+    if (error.status === 400 && onInvalid) {
+      onInvalid(error.message);
+    } else if (error.status === 404) {
+      // El servidor ya no tiene esa tarea (p. ej. se reinició): se vuelve a pedir la lista
+      setNetStatus("error", "Esa tarea ya no existe en el servidor. Se ha actualizado la lista.");
+      await resync();
+    } else {
+      setNetStatus("error", error.message);
     }
-  });
+    return false;
+  } finally {
+    clearTimeout(timer);
+    if (netState === "loading") setNetStatus("success");
+  }
 }
+
+/** Vuelve a pedir la lista al servidor sin tocar el aviso de error (si falla, se queda como estaba). */
+async function resync() {
+  try {
+    tasks = await api.getTasks();
+  } catch (error) {
+    console.warn("No se pudo recargar la lista:", error);
+  }
+  render();
+}
+
+/** Carga inicial (y botón "Reintentar"): pide todas las tareas al servidor. */
+async function loadTasks() {
+  setNetStatus("loading", "Cargando tareas…");
+  try {
+    tasks = await api.getTasks();
+    tasksLoaded = true;
+    setNetStatus("success");
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    setNetStatus("error", error.message);
+  }
+  render();
+}
+
+/* ---------- Operaciones sobre las tareas ----------
+   Todas siguen el mismo patrón: 1) pedir el cambio al servidor, 2) SOLO si
+   responde bien, actualizar `tasks`, 3) redibujar. Así la pantalla nunca
+   enseña algo que el servidor no ha confirmado. */
 
 /**
- * Guarda el array `tasks` en LocalStorage.
- * @returns {Promise<void>} Se rechaza si no se puede guardar (modo privado, lleno).
- */
-function saveTasks() {
-  return new Promise((resolve, reject) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-      resolve();
-    } catch (error) {
-      reject(error); // modo privado o almacenamiento lleno
-    }
-  });
-}
-
-/* Guarda sin bloquear la UI. Si falla, la app sigue funcionando en memoria. */
-function persist() {
-  saveTasks().catch((error) => console.warn("No se pudo guardar:", error));
-}
-
-/* ---------- Operaciones sobre las tareas ---------- */
-/** @returns {string} Un identificador único para una tarea nueva. */
-function generateId() {
-  return crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2);
-}
-
-/**
- * Añade una tarea nueva al principio de la lista, la guarda y redibuja.
- * Si la prioridad no es válida, usa "medium".
- * @param {string} text - Descripción (ya validada).
+ * Crea una tarea en el servidor y la añade al principio de la lista.
+ * @param {string} text - Descripción (ya validada en el navegador).
  * @param {string} priority - "low", "medium" o "high".
+ * @param {(message: string) => void} onInvalid - Qué hacer si el servidor la rechaza con un 400.
+ * @returns {Promise<boolean>} true si se creó.
  */
-function addTask(text, priority) {
-  const safePriority = VALID_PRIORITIES.includes(priority) ? priority : "medium";
-  tasks.unshift({ id: generateId(), text, priority: safePriority, completed: false, createdAt: Date.now() });
-  update();
+async function addTask(text, priority, onInvalid) {
+  const ok = await run(
+    "Guardando tarea…",
+    async () => {
+      tasks.unshift(await api.createTask({ text, priority }));
+    },
+    onInvalid
+  );
+  if (ok) render();
+  return ok;
 }
 
 /**
  * Marca una tarea como completada o pendiente (invierte su estado).
  * @param {string} id - Identificador de la tarea.
  */
-function toggleTask(id) {
-  // Busca en el array la tarea cuyo id coincide con el recibido
+async function toggleTask(id) {
   const task = tasks.find((t) => t.id === id);
-  // Si existe, invierte completed: true pasa a false y false a true
-  if (task) task.completed = !task.completed;
-  // Guarda el array y vuelve a dibujar la lista con el filtro activo
-  update();
+  if (!task) return;
+  await run("Guardando cambio…", async () => {
+    const saved = await api.updateTask(id, { completed: !task.completed });
+    tasks = tasks.map((t) => (t.id === id ? saved : t));
+  });
+  render(); // también si falló: devuelve el checkbox a su estado real
 }
 
 /**
  * Cambia el texto y la prioridad de una tarea ya creada y termina la edición.
- * Si la prioridad no es válida, se conserva la que tenía.
+ * Si falla, el formulario de edición se queda abierto con lo escrito.
  * @param {string} id - Identificador de la tarea.
  * @param {string} text - Nueva descripción (ya validada).
  * @param {string} priority - "low", "medium" o "high".
+ * @param {(message: string) => void} onInvalid - Qué hacer si el servidor la rechaza con un 400.
+ * @returns {Promise<boolean>} true si se guardó.
  */
-function updateTask(id, text, priority) {
-  const task = tasks.find((t) => t.id === id);
-  if (task) {
-    task.text = text;
-    if (VALID_PRIORITIES.includes(priority)) task.priority = priority;
+async function updateTask(id, text, priority, onInvalid) {
+  const ok = await run(
+    "Guardando cambios…",
+    async () => {
+      const saved = await api.updateTask(id, { text, priority });
+      tasks = tasks.map((t) => (t.id === id ? saved : t));
+    },
+    onInvalid
+  );
+  if (ok) {
+    editingId = null;
+    render();
   }
-  editingId = null;
-  update();
+  return ok;
 }
 
 /**
  * Elimina una tarea.
  * @param {string} id - Identificador de la tarea.
  */
-function deleteTask(id) {
-  if (editingId === id) editingId = null;
-  tasks = tasks.filter((t) => t.id !== id);
-  update();
+async function deleteTask(id) {
+  const ok = await run("Eliminando tarea…", async () => {
+    await api.deleteTask(id);
+    tasks = tasks.filter((t) => t.id !== id);
+    if (editingId === id) editingId = null;
+  });
+  render(); // también si falló: la tarea (que se estaba animando para salir) vuelve a verse
+  return ok;
 }
 
 /** Elimina todas las tareas completadas. */
-function clearCompleted() {
-  tasks = tasks.filter((t) => !t.completed);
-  update();
+async function clearCompleted() {
+  const ok = await run("Eliminando completadas…", async () => {
+    await api.deleteCompleted();
+    tasks = tasks.filter((t) => !t.completed);
+  });
+  if (ok) render();
 }
 
-/* Guarda + redibuja. Se llama tras cualquier cambio. */
-function update() {
-  persist();
-  render();
+/** Envía al servidor el orden actual de `tasks`. Si falla, se recupera el orden real del servidor. */
+async function saveOrder() {
+  const ids = tasks.map((t) => t.id);
+  const ok = await run("Guardando orden…", async () => {
+    await api.reorderTasks(ids);
+  });
+  if (!ok) await resync();
 }
 
 /* ---------- Renderizado ---------- */
@@ -323,7 +377,8 @@ function renderEmptyState(visibleCount) {
     pending: "No hay tareas pendientes. 🎉",
     done: "Aún no has completado ninguna tarea.",
   };
-  emptyState.hidden = visibleCount > 0;
+  // Mientras no haya llegado la primera respuesta del servidor no se sabe si hay tareas
+  emptyState.hidden = visibleCount > 0 || !tasksLoaded;
 
   const query = currentSearch.trim();
   if (tasks.length > 0 && query !== "") {
@@ -379,18 +434,21 @@ function resetForm() {
   input.focus();
 }
 
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", async (e) => {
   e.preventDefault(); // evita que el formulario recargue la página
   const text = input.value.trim();
 
+  // Primero se valida en el navegador (respuesta inmediata); el servidor lo vuelve a validar.
   const error = validateTaskText(text);
   if (error) {
     showFormError(error);
     return;
   }
 
-  addTask(text, prioritySelect.value);
-  resetForm();
+  submitBtn.disabled = true; // evita crear la tarea dos veces si se pulsa de nuevo mientras espera
+  const ok = await addTask(text, prioritySelect.value, showFormError);
+  submitBtn.disabled = false;
+  if (ok) resetForm(); // si falló, se conserva lo escrito para poder reintentar
 });
 
 /* Delegación de eventos: un único listener para toda la lista */
@@ -432,7 +490,7 @@ list.addEventListener("click", (e) => {
   if (e.target.closest("[data-cancel]")) cancelEdit();
 });
 
-list.addEventListener("submit", (e) => {
+list.addEventListener("submit", async (e) => {
   const editForm = e.target.closest("[data-edit-form]");
   if (!editForm) return;
   e.preventDefault(); // evita que el formulario recargue la página
@@ -448,9 +506,17 @@ list.addEventListener("submit", (e) => {
   }
 
   const id = editForm.closest("[data-task]").dataset.id;
-  updateTask(id, text, editForm.querySelector("[data-edit-priority]").value);
-  list.querySelector(`[data-id="${CSS.escape(id)}"] [data-edit]`)?.focus();
-  srStatus.textContent = "Tarea actualizada.";
+  const saveBtn = editForm.querySelector('button[type="submit"]');
+  saveBtn.disabled = true; // evita guardar dos veces mientras espera al servidor
+  const ok = await updateTask(id, text, editForm.querySelector("[data-edit-priority]").value, (message) => {
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  });
+  saveBtn.disabled = false;
+  if (ok) {
+    list.querySelector(`[data-id="${CSS.escape(id)}"] [data-edit]`)?.focus();
+    srStatus.textContent = "Tarea actualizada.";
+  }
 });
 
 /* Escape cancela la edición */
@@ -528,7 +594,7 @@ function endDrag() {
   const order = [...list.querySelectorAll("[data-task]")].map((li) => li.dataset.id);
   if (order.length !== tasks.length) return; // seguridad: solo con todas visibles
   tasks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  persist(); // el DOM ya está en el orden correcto: no hace falta redibujar
+  saveOrder(); // el DOM ya está en el orden correcto: no hace falta redibujar
 }
 list.addEventListener("pointerup", endDrag);
 list.addEventListener("pointercancel", endDrag);
@@ -545,18 +611,14 @@ list.addEventListener("keydown", (e) => {
   if (to < 0 || to >= tasks.length) return;
 
   [tasks[from], tasks[to]] = [tasks[to], tasks[from]];
-  update();
+  render(); // la pantalla se actualiza al instante; el orden se confirma con el servidor después
+  saveOrder();
   list.querySelector(`[data-id="${CSS.escape(id)}"] [data-handle]`)?.focus(); // conservar el foco
   srStatus.textContent = `Tarea movida a la posición ${to + 1} de ${tasks.length}.`;
 });
 
-/* Primer pintado: esperamos a que la Promise entregue las tareas guardadas */
-loadTasks()
-  .then((saved) => {
-    tasks = saved;
-  })
-  .catch((error) => {
-    console.warn("No se pudieron cargar las tareas:", error);
-    tasks = []; // empezamos vacíos
-  })
-  .finally(render); // tanto si salió bien como mal, dibujamos la pantalla
+/* Botón "Reintentar" del aviso de error: vuelve a pedir la lista al servidor */
+netRetry.addEventListener("click", loadTasks);
+
+/* Primer pintado: pedimos las tareas al servidor (muestra "Cargando…" y luego la lista o el error) */
+loadTasks();
