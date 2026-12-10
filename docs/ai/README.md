@@ -8,6 +8,7 @@ Espacio para documentar **cómo uso herramientas de IA** al desarrollar este pro
 |---|---|
 | [comparativas.md](comparativas.md) | Comparación de herramientas de IA según criterios propios |
 | [cursor.md](cursor.md) | Flujo de trabajo con Cursor: instalación, chat, edición inline y atajos |
+| [refactor-mcp.md](refactor-mcp.md) | Refactorización, validaciones, JSDoc y servidor MCP de sistema de archivos |
 | [flujos.md](flujos.md) | Flujos de trabajo: cómo me apoyo en la IA paso a paso |
 | [prompts.md](prompts.md) | Prompts que he usado, el resultado y qué mejoraría |
 | [reflexiones.md](reflexiones.md) | Qué he aprendido, límites y errores detectados |
