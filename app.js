@@ -26,6 +26,8 @@ let currentFilter = "all";
 let currentSearch = "";
 /** Prioridad filtrada: "all", "low", "medium" o "high". No se guarda en LocalStorage. */
 let currentPriority = "all";
+/** Id de la tarea que se está editando (null = ninguna). No se guarda en LocalStorage. */
+let editingId = null;
 
 
 /* ---------- Referencias al DOM ---------- */
@@ -147,10 +149,28 @@ function toggleTask(id) {
 }
 
 /**
+ * Cambia el texto y la prioridad de una tarea ya creada y termina la edición.
+ * Si la prioridad no es válida, se conserva la que tenía.
+ * @param {string} id - Identificador de la tarea.
+ * @param {string} text - Nueva descripción (ya validada).
+ * @param {string} priority - "low", "medium" o "high".
+ */
+function updateTask(id, text, priority) {
+  const task = tasks.find((t) => t.id === id);
+  if (task) {
+    task.text = text;
+    if (VALID_PRIORITIES.includes(priority)) task.priority = priority;
+  }
+  editingId = null;
+  update();
+}
+
+/**
  * Elimina una tarea.
  * @param {string} id - Identificador de la tarea.
  */
 function deleteTask(id) {
+  if (editingId === id) editingId = null;
   tasks = tasks.filter((t) => t.id !== id);
   update();
 }
@@ -278,6 +298,17 @@ function render() {
     handle.hidden = isListNarrowed();
     handle.setAttribute("aria-label", "Reordenar tarea: " + task.text + ". Usa las flechas arriba y abajo.");
 
+    const editBtn = item.querySelector("[data-edit]");
+    editBtn.setAttribute("aria-label", "Editar tarea: " + task.text);
+
+    // Si esta es la tarea que se edita, se muestra el formulario en lugar de su contenido
+    if (task.id === editingId) {
+      [check, item.querySelector("[data-view]"), badge, editBtn, del, handle].forEach((el) => (el.hidden = true));
+      item.querySelector("[data-edit-form]").hidden = false;
+      item.querySelector("[data-edit-text]").value = task.text;
+      item.querySelector("[data-edit-priority]").value = task.priority;
+    }
+
     list.appendChild(item);
   });
 
@@ -376,21 +407,74 @@ list.addEventListener("click", (e) => {
   item.dataset.removing = "true"; // activa la animación de salida (data-removing:)
   setTimeout(() => deleteTask(item.dataset.id), 200);
 });
+
+/* ---------- Editar una tarea ----------
+   Al pulsar ✎ se guarda su id en editingId y render() muestra el formulario
+   de edición en lugar del texto. Guardar valida igual que al crear la tarea. */
+/** Sale del modo edición y devuelve el foco al botón ✎ de esa tarea. */
+function cancelEdit() {
+  const id = editingId;
+  editingId = null;
+  render();
+  if (id) list.querySelector(`[data-id="${CSS.escape(id)}"] [data-edit]`)?.focus();
+}
+
+list.addEventListener("click", (e) => {
+  const editBtn = e.target.closest("[data-edit]");
+  if (editBtn) {
+    editingId = editBtn.closest("[data-task]").dataset.id;
+    render();
+    const field = list.querySelector("[data-edit-form]:not([hidden]) [data-edit-text]");
+    field?.focus();
+    field?.select();
+    return;
+  }
+  if (e.target.closest("[data-cancel]")) cancelEdit();
+});
+
+list.addEventListener("submit", (e) => {
+  const editForm = e.target.closest("[data-edit-form]");
+  if (!editForm) return;
+  e.preventDefault(); // evita que el formulario recargue la página
+
+  const text = editForm.querySelector("[data-edit-text]").value.trim();
+  const error = validateTaskText(text);
+  const errorEl = editForm.querySelector("[data-edit-error]");
+  if (error) {
+    errorEl.textContent = error;
+    errorEl.hidden = false;
+    editForm.querySelector("[data-edit-text]").focus();
+    return;
+  }
+
+  const id = editForm.closest("[data-task]").dataset.id;
+  updateTask(id, text, editForm.querySelector("[data-edit-priority]").value);
+  list.querySelector(`[data-id="${CSS.escape(id)}"] [data-edit]`)?.focus();
+  srStatus.textContent = "Tarea actualizada.";
+});
+
+/* Escape cancela la edición */
+list.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && e.target.closest("[data-edit-form]")) cancelEdit();
+});
 searchInput.addEventListener("input", () => {
   // 1. guarda lo escrito en tu variable
   currentSearch = searchInput.value;
+  editingId = null; // al buscar se sale del modo edición
   // 2. llama a render()
   render();
 });
 /* Filtro por prioridad: se actualiza la lista al cambiar la opción */
 priorityFilter.addEventListener("change", () => {
   currentPriority = priorityFilter.value;
+  editingId = null; // al filtrar se sale del modo edición
   render();
 });
 
 filterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     currentFilter = btn.dataset.filter;
+    editingId = null; // al filtrar se sale del modo edición
     // El aspecto del botón activo lo da Tailwind con aria-pressed:*
     filterButtons.forEach((b) => b.setAttribute("aria-pressed", b === btn));
     render();
