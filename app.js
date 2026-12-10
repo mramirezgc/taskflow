@@ -7,10 +7,20 @@
 
 const STORAGE_KEY = "taskflow.tasks";
 
-/* Estructura de una tarea:
-   { id: string, text: string, priority: "low"|"medium"|"high",
-     completed: boolean, createdAt: number } */
+/**
+ * Una tarea de la lista.
+ * @typedef {Object} Task
+ * @property {string} id - Identificador único.
+ * @property {string} text - Descripción de la tarea.
+ * @property {"low"|"medium"|"high"} priority - Prioridad.
+ * @property {boolean} completed - true si está completada.
+ * @property {number} createdAt - Fecha de creación (milisegundos desde 1970).
+ */
 
+/** Longitud máxima de la descripción (coincide con el maxlength del HTML). */
+const MAX_TASK_LENGTH = 120;
+
+/** @type {Task[]} */
 let tasks = []; // se rellena cuando la Promise de loadTasks() se cumple (ver el final del archivo)
 let currentFilter = "all";
 
@@ -29,6 +39,9 @@ const srStatus = document.getElementById("sr-status");
 
 const PRIORITY_LABEL = { low: "Baja", medium: "Media", high: "Alta" };
 
+/** Prioridades permitidas ("low", "medium", "high"). */
+const VALID_PRIORITIES = Object.keys(PRIORITY_LABEL);
+
 /* Clases de Tailwind por prioridad. Deben escribirse COMPLETAS (no construidas
    con concatenación) para que Tailwind las detecte al compilar el CSS. */
 const PRIORITY_CLASS = {
@@ -41,17 +54,46 @@ const PRIORITY_CLASS = {
    LocalStorage es síncrono, pero lo envolvemos en Promises para que el resto de
    la app no dependa de ello: mañana se podría cambiar por fetch() a un servidor
    sin tocar nada más. Una Promise = "te prometo el resultado más adelante". */
+
+/**
+ * Limpia los datos leídos de LocalStorage: descarta lo que no sea una tarea
+ * válida (sin id o sin texto) y corrige los campos que falten o sean incorrectos.
+ * @param {unknown} data - Lo que se leyó de LocalStorage (puede estar corrupto).
+ * @returns {Task[]} Lista de tareas válidas (vacía si data no es un array).
+ */
+function sanitizeTasks(data) {
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter((t) => t && typeof t.id === "string" && typeof t.text === "string" && t.text.trim() !== "")
+    .map((t) => ({
+      id: t.id,
+      text: t.text,
+      priority: VALID_PRIORITIES.includes(t.priority) ? t.priority : "medium",
+      completed: t.completed === true,
+      createdAt: Number.isFinite(t.createdAt) ? t.createdAt : 0,
+    }));
+}
+
+/**
+ * Carga las tareas guardadas en LocalStorage.
+ * @returns {Promise<Task[]>} Se cumple con las tareas; se rechaza si el JSON está
+ *   corrupto o LocalStorage está bloqueado.
+ */
 function loadTasks() {
   return new Promise((resolve, reject) => {
     try {
       const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      resolve(Array.isArray(data) ? data : []); // se cumple: entrego las tareas
+      resolve(sanitizeTasks(data)); // se cumple: entrego las tareas ya limpias
     } catch (error) {
       reject(error); // se rompe: JSON corrupto o LocalStorage bloqueado
     }
   });
 }
 
+/**
+ * Guarda el array `tasks` en LocalStorage.
+ * @returns {Promise<void>} Se rechaza si no se puede guardar (modo privado, lleno).
+ */
 function saveTasks() {
   return new Promise((resolve, reject) => {
     try {
@@ -69,15 +111,27 @@ function persist() {
 }
 
 /* ---------- Operaciones sobre las tareas ---------- */
+/** @returns {string} Un identificador único para una tarea nueva. */
 function generateId() {
   return crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2);
 }
 
+/**
+ * Añade una tarea nueva al principio de la lista, la guarda y redibuja.
+ * Si la prioridad no es válida, usa "medium".
+ * @param {string} text - Descripción (ya validada).
+ * @param {string} priority - "low", "medium" o "high".
+ */
 function addTask(text, priority) {
-  tasks.unshift({ id: generateId(), text, priority, completed: false, createdAt: Date.now() });
+  const safePriority = VALID_PRIORITIES.includes(priority) ? priority : "medium";
+  tasks.unshift({ id: generateId(), text, priority: safePriority, completed: false, createdAt: Date.now() });
   update();
 }
 
+/**
+ * Marca una tarea como completada o pendiente (invierte su estado).
+ * @param {string} id - Identificador de la tarea.
+ */
 function toggleTask(id) {
   // Busca en el array la tarea cuyo id coincide con el recibido
   const task = tasks.find((t) => t.id === id);
@@ -87,11 +141,16 @@ function toggleTask(id) {
   update();
 }
 
+/**
+ * Elimina una tarea.
+ * @param {string} id - Identificador de la tarea.
+ */
 function deleteTask(id) {
   tasks = tasks.filter((t) => t.id !== id);
   update();
 }
 
+/** Elimina todas las tareas completadas. */
 function clearCompleted() {
   tasks = tasks.filter((t) => !t.completed);
   update();
@@ -104,17 +163,29 @@ function update() {
 }
 
 /* ---------- Renderizado ---------- */
-/* Devuelve solo las tareas completadas (filter crea un array nuevo, no toca el original) */
+/**
+ * Devuelve solo las tareas completadas (filter crea un array nuevo, no toca el original).
+ * @param {Task[]} list
+ * @returns {Task[]}
+ */
 function getCompletedTasks(list) {
   return list.filter((task) => task.completed);
 }
 
-/* Devuelve solo las tareas pendientes (las que NO están completadas) */
+/**
+ * Devuelve solo las tareas pendientes (las que NO están completadas).
+ * @param {Task[]} list
+ * @returns {Task[]}
+ */
 function getPendingTasks(list) {
   return list.filter((task) => !task.completed);
 }
 
-/* Fecha legible a partir del timestamp createdAt (ms). Vacío si no hay fecha válida. */
+/**
+ * Convierte el timestamp createdAt en una fecha legible.
+ * @param {number} timestamp - Milisegundos desde 1970.
+ * @returns {string} La fecha formateada, o "" si no hay una fecha válida.
+ */
 function formatCreatedAt(timestamp) {
   const date = new Date(timestamp);
   if (!timestamp || Number.isNaN(date.getTime())) return "";
@@ -127,12 +198,17 @@ function formatCreatedAt(timestamp) {
   });
 }
 
+/**
+ * Devuelve las tareas que se deben mostrar según el filtro activo.
+ * @returns {Task[]} Todas, solo las pendientes o solo las completadas.
+ */
 function getVisibleTasks() {
   if (currentFilter === "pending") return getPendingTasks(tasks);
   if (currentFilter === "done") return getCompletedTasks(tasks);
   return tasks;
 }
 
+/** Redibuja la lista de tareas, el mensaje de lista vacía y las estadísticas. */
 function render() {
   list.replaceChildren(); // vaciar la lista
   const visible = getVisibleTasks();
@@ -210,18 +286,28 @@ function renderStats() {
 }
 
 /* ---------- Eventos ---------- */
-/* Validación: devuelve el mensaje de error, o "" si el texto es válido. */
+/**
+ * Valida la descripción de una tarea.
+ * @param {string} text - Texto ya sin espacios al principio ni al final.
+ * @returns {string} El mensaje de error, o "" si el texto es válido.
+ */
 function validateTaskText(text) {
   if (!text) return "Escribe una descripción para la tarea.";
+  if (text.length > MAX_TASK_LENGTH) return `La descripción no puede superar ${MAX_TASK_LENGTH} caracteres.`;
   return "";
 }
 
+/**
+ * Muestra un error bajo el formulario y devuelve el foco al campo de texto.
+ * @param {string} message
+ */
 function showFormError(message) {
   errorMsg.textContent = message;
   errorMsg.hidden = false;
   input.focus();
 }
 
+/** Oculta el error, limpia el formulario y devuelve el foco al campo de texto. */
 function resetForm() {
   errorMsg.hidden = true;
   form.reset();
