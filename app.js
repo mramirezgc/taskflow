@@ -11,7 +11,7 @@ const STORAGE_KEY = "taskflow.tasks";
    { id: string, text: string, priority: "low"|"medium"|"high",
      completed: boolean, createdAt: number } */
 
-let tasks = loadTasks();
+let tasks = []; // se rellena cuando la Promise de loadTasks() se cumple (ver el final del archivo)
 let currentFilter = "all";
 
 /* ---------- Referencias al DOM ---------- */
@@ -37,22 +37,35 @@ const PRIORITY_CLASS = {
   high: "bg-red-600",
 };
 
-/* ---------- Persistencia (LocalStorage) ---------- */
+/* ---------- Persistencia (LocalStorage con Promises) ----------
+   LocalStorage es síncrono, pero lo envolvemos en Promises para que el resto de
+   la app no dependa de ello: mañana se podría cambiar por fetch() a un servidor
+   sin tocar nada más. Una Promise = "te prometo el resultado más adelante". */
 function loadTasks() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return []; // JSON corrupto o LocalStorage bloqueado
-  }
+  return new Promise((resolve, reject) => {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      resolve(Array.isArray(data) ? data : []); // se cumple: entrego las tareas
+    } catch (error) {
+      reject(error); // se rompe: JSON corrupto o LocalStorage bloqueado
+    }
+  });
 }
 
 function saveTasks() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  } catch {
-    /* modo privado o almacenamiento lleno: la app sigue funcionando en memoria */
-  }
+  return new Promise((resolve, reject) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      resolve();
+    } catch (error) {
+      reject(error); // modo privado o almacenamiento lleno
+    }
+  });
+}
+
+/* Guarda sin bloquear la UI. Si falla, la app sigue funcionando en memoria. */
+function persist() {
+  saveTasks().catch((error) => console.warn("No se pudo guardar:", error));
 }
 
 /* ---------- Operaciones sobre las tareas ---------- */
@@ -83,14 +96,19 @@ function clearCompleted() {
 
 /* Guarda + redibuja. Se llama tras cualquier cambio. */
 function update() {
-  saveTasks();
+  persist();
   render();
 }
 
 /* ---------- Renderizado ---------- */
+/* Devuelve solo las tareas completadas (filter crea un array nuevo, no toca el original) */
+function getCompletedTasks(list) {
+  return list.filter((task) => task.completed);
+}
+
 function getVisibleTasks() {
   if (currentFilter === "pending") return tasks.filter((t) => !t.completed);
-  if (currentFilter === "done") return tasks.filter((t) => t.completed);
+  if (currentFilter === "done") return getCompletedTasks(tasks);
   return tasks;
 }
 
@@ -104,7 +122,11 @@ function render() {
 
     item.dataset.id = task.id;
     // data-done activa los estilos "group-data-done:" de Tailwind (tachado, gris)
-    if (task.completed) item.dataset.done = "true";
+    // En el filtro "Completadas" se resaltan en verde (data-highlight); en el resto, tachadas y grises
+    if (task.completed) {
+      if (currentFilter === "done") item.dataset.highlight = "true";
+      else item.dataset.done = "true";
+    }
 
     const check = item.querySelector("[data-check]");
     check.id = checkId;
@@ -146,7 +168,7 @@ function renderEmptyState(visibleCount) {
 
 function renderStats() {
   const total = tasks.length;
-  const done = tasks.filter((t) => t.completed).length;
+  const done = getCompletedTasks(tasks).length;
   const percent = total === 0 ? 0 : Math.round((done / total) * 100);
 
   document.getElementById("stat-total").textContent = total;
@@ -248,7 +270,7 @@ function endDrag() {
   const order = [...list.querySelectorAll("[data-task]")].map((li) => li.dataset.id);
   if (order.length !== tasks.length) return; // seguridad: solo con todas visibles
   tasks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  saveTasks(); // el DOM ya está en el orden correcto: no hace falta redibujar
+  persist(); // el DOM ya está en el orden correcto: no hace falta redibujar
 }
 list.addEventListener("pointerup", endDrag);
 list.addEventListener("pointercancel", endDrag);
@@ -270,5 +292,13 @@ list.addEventListener("keydown", (e) => {
   srStatus.textContent = `Tarea movida a la posición ${to + 1} de ${tasks.length}.`;
 });
 
-/* Primer pintado al cargar la página */
-render();
+/* Primer pintado: esperamos a que la Promise entregue las tareas guardadas */
+loadTasks()
+  .then((saved) => {
+    tasks = saved;
+  })
+  .catch((error) => {
+    console.warn("No se pudieron cargar las tareas:", error);
+    tasks = []; // empezamos vacíos
+  })
+  .finally(render); // tanto si salió bien como mal, dibujamos la pantalla
