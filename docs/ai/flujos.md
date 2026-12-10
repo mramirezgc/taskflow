@@ -1,6 +1,6 @@
 # Flujos de trabajo con IA
 
-> Estado: estructura inicial, con el flujo que se siguió en TaskFlow.
+> Estado: completado con los flujos que he usado en TaskFlow.
 
 ## Flujo 1: desarrollar una funcionalidad con apoyo de IA
 
@@ -29,4 +29,16 @@ Así se trabajó, por ejemplo, la migración a Tailwind y el drag and drop:
 
 ## Otros flujos
 
-_(Pendiente: depuración de errores, revisión de código, documentación…)_
+### Flujo 3: depurar errores
+
+1. Copio el código que falla y se lo pego a la IA, pidiéndole que detecte los errores.
+2. Hago lo mismo con una segunda herramienta y **comparo** qué errores ha visto cada una.
+3. Corrijo el código yo misma y **lo pruebo** en el navegador o en la consola.
+4. Intento entender por qué fallaba cada error, para no repetirlo.
+
+### Flujo 4: comparar herramientas
+
+1. Hago **las mismas preguntas** a cada herramienta (explicar un concepto, detectar errores, generar código).
+2. Guardo el texto exacto de cada prompt en `prompts.md` y un resumen de cada respuesta.
+3. Anoto las diferencias que veo, no solo cuál me gusta más.
+4. Valoro cada herramienta con una nota y escribo para qué tarea usaría cada una.
