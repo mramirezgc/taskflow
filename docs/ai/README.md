@@ -15,4 +15,4 @@ Espacio para documentar **cómo uso herramientas de IA** al desarrollar este pro
 
 - **Honestidad:** se documenta lo que realmente se hizo y se probó, sin adornar.
 - **Verificación:** todo lo que propone una IA se revisa y se prueba antes de integrarlo.
-- **Estado:** estructura inicial; cada archivo se irá completando con la práctica.
+- **Estado:** completado con lo que he probado hasta ahora; se irá ampliando con la práctica.
