@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <!-- Imprescindible para que la web se adapte al ancho del móvil -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="TaskFlow: gestor de tareas con almacenamiento local." />
+  <meta name="description" content="TaskFlow: gestor de tareas con API REST (Node.js + Express)." />
   <title>TaskFlow</title>
   <!-- styles.css lo genera Tailwind a partir de src/input.css (npm run build:css) -->
   <link rel="stylesheet" href="styles.css" />
-  <script src="app.js" defer></script>
+  <!-- type="module": app.js importa la capa de red (src/api/client.js); los módulos se ejecutan diferidos -->
+  <script type="module" src="app.js"></script>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 font-sans leading-normal text-slate-900">
   <!-- Enlace para usuarios de teclado: salta directamente al contenido -->
@@ -25,6 +26,19 @@
 
     <!-- CONTENIDO PRINCIPAL: formulario + filtros + lista -->
     <main class="flex w-full min-w-0 flex-1 flex-col gap-6">
+      <!-- ESTADO DE RED: JavaScript lo muestra al cargar/guardar (spinner) o si el servidor falla (error).
+           El estilo cambia con data-state (variantes data-[state=...] de Tailwind). -->
+      <div id="net-status" hidden
+           class="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm data-[state=error]:border-red-200 data-[state=error]:bg-red-50 data-[state=error]:text-red-800 data-[state=loading]:border-slate-200 data-[state=loading]:bg-white data-[state=loading]:text-slate-600">
+        <svg id="net-spinner" class="size-4 shrink-0 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25" stroke-width="4"/>
+          <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <p id="net-message" class="min-w-0 flex-1"></p>
+        <button type="button" id="net-retry" hidden
+                class="min-h-9 shrink-0 cursor-pointer rounded-lg border border-red-300 bg-white px-3 font-semibold text-red-800 transition hover:bg-red-100 active:scale-95">Reintentar</button>
+      </div>
+
       <section aria-labelledby="form-title" class="rounded-xl bg-white p-5 shadow">
         <h2 id="form-title" class="mb-4 text-lg font-bold">Nueva tarea</h2>
 
@@ -128,7 +142,7 @@
   </div>
 
   <footer class="px-4 py-6 text-center text-sm text-slate-500">
-    <p>TaskFlow · Proyecto de prácticas · Datos guardados en tu navegador</p>
+    <p>TaskFlow · Proyecto de prácticas · Datos guardados en el servidor</p>
   </footer>
 
   <!-- PLANTILLA: JavaScript la clona para cada tarea (no se muestra por sí sola).

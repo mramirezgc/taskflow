@@ -4,3 +4,8 @@ node_modules/
 Thumbs.db
 .claude/
 *.log
+
+# Variables de entorno (secretos y configuración local): nunca al repositorio
+.env
+.env.*
+!.env.example
