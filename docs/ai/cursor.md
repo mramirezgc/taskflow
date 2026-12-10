@@ -5,8 +5,8 @@
 ## 3.1 Instalar y explorar la interfaz
 
 - **Instalación:** descargué Cursor desde cursor.com y lo instalé con las opciones por defecto.
-- **Versión:** _(completar: Help → About)_
-- **Plan:** _(completar: gratuito o de pago)_
+- **Versión:** Cursor 3.33.38 (instalación de usuario en Windows, canal estable).
+- **Plan:** gratuito (licencia gratuita).
 - **Proyecto:** abrí la carpeta del proyecto. Al abrirla, Cursor generó un resumen de TaskFlow: qué archivos tiene, cómo funciona cada parte y un primer cambio sugerido (mostrar la fecha de creación de cada tarea, que ya se guarda pero no se ve).
 
 ### Zonas de la interfaz
